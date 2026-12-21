@@ -5,5 +5,6 @@
  * @returns {number} The total of all amounts.
  */
 export function calculateTotal(amounts) {
+  // Start accumulating from 0 so an empty array safely returns 0.
   return amounts.reduce((total, amount) => total + amount, 0);
 }
