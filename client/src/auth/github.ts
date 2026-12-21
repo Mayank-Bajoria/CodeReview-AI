@@ -558,6 +558,314 @@ function isOverviewData(value: unknown): value is OverviewData {
   );
 }
 
+// ── Analytics ───────────────────────────────────────────────────────────────
+
+export type AnalyticsRange = "7d" | "30d" | "90d" | "all";
+
+export type AnalyticsSummary = {
+  totalReviews: number;
+  completedReviews: number;
+  failedReviews: number;
+  totalIssues: number;
+  averageQualityScore: number | null;
+};
+
+export type AnalyticsTrendPoint = {
+  date: string;
+  totalReviews: number;
+  completedReviews: number;
+  failedReviews: number;
+  totalIssues: number;
+  averageQualityScore: number | null;
+};
+
+export type SeverityBreakdown = {
+  severity: string;
+  count: number;
+};
+
+export type CategoryBreakdown = {
+  category: string;
+  count: number;
+};
+
+export type RepositoryAnalytics = {
+  id: string;
+  fullName: string;
+  language: string | null;
+  totalReviews: number;
+  completedReviews: number;
+  totalIssues: number;
+  averageQualityScore: number | null;
+};
+
+export type AnalyticsData = {
+  range: AnalyticsRange;
+  summary: AnalyticsSummary;
+  trends: AnalyticsTrendPoint[];
+  issuesBySeverity: SeverityBreakdown[];
+  issuesByCategory: CategoryBreakdown[];
+  repositoryStats: RepositoryAnalytics[];
+};
+
+export async function fetchAnalytics(
+  range: AnalyticsRange,
+): Promise<AnalyticsData> {
+  const params = new URLSearchParams({ range });
+  const response = await fetch(`${API_URL}/api/analytics?${params}`, {
+    credentials: "include",
+  });
+  const body: unknown = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    throw new Error(
+      readErrorMessage(
+        body,
+        response.status === 401
+          ? "Sign in with GitHub to view analytics."
+          : "Could not load analytics",
+      ),
+    );
+  }
+
+  if (!isAnalyticsData(body)) {
+    throw new Error("Could not load analytics");
+  }
+
+  return body;
+}
+
+function isAnalyticsData(value: unknown): value is AnalyticsData {
+  if (typeof value !== "object" || value === null) return false;
+  const record = value as Record<string, unknown>;
+  if (typeof record.summary !== "object" || record.summary === null) return false;
+  const summary = record.summary as Record<string, unknown>;
+  return (
+    typeof record.range === "string" &&
+    typeof summary.totalReviews === "number" &&
+    typeof summary.completedReviews === "number" &&
+    typeof summary.failedReviews === "number" &&
+    typeof summary.totalIssues === "number" &&
+    (typeof summary.averageQualityScore === "number" ||
+      summary.averageQualityScore === null) &&
+    Array.isArray(record.trends) &&
+    Array.isArray(record.issuesBySeverity) &&
+    Array.isArray(record.issuesByCategory) &&
+    Array.isArray(record.repositoryStats)
+  );
+}
+
+// ── Custom Rules ────────────────────────────────────────────────────────────
+
+export type RuleCategory =
+  | "BUG"
+  | "SECURITY"
+  | "PERFORMANCE"
+  | "MAINTAINABILITY"
+  | "TESTING";
+
+export type RuleSeverity = "INFO" | "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+
+export type CustomRule = {
+  id: string;
+  repositoryId: string | null;
+  repositoryName: string | null;
+  name: string;
+  description: string;
+  pattern: string;
+  filePattern: string | null;
+  category: RuleCategory;
+  severity: RuleSeverity;
+  suggestedFix: string | null;
+  enabled: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type CustomRulePayload = {
+  repositoryId: string | null;
+  name: string;
+  description: string;
+  pattern: string;
+  filePattern: string | null;
+  category: RuleCategory;
+  severity: RuleSeverity;
+  suggestedFix: string | null;
+  enabled?: boolean;
+};
+
+export type CustomRulesList = {
+  rules: CustomRule[];
+  repositories: { id: string; fullName: string }[];
+};
+
+export async function fetchCustomRules(): Promise<CustomRulesList> {
+  const response = await fetch(`${API_URL}/api/rules`, {
+    credentials: "include",
+  });
+  const body: unknown = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    throw new Error(
+      readErrorMessage(
+        body,
+        response.status === 401
+          ? "Sign in with GitHub to manage custom rules."
+          : "Could not load custom rules",
+      ),
+    );
+  }
+
+  if (
+    typeof body !== "object" ||
+    body === null ||
+    !("rules" in body) ||
+    !Array.isArray((body as Record<string, unknown>).rules)
+  ) {
+    throw new Error("Could not load custom rules");
+  }
+
+  return body as CustomRulesList;
+}
+
+export async function createCustomRule(
+  payload: CustomRulePayload,
+): Promise<CustomRule> {
+  const response = await fetch(`${API_URL}/api/rules`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const body: unknown = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    throw new Error(readErrorMessage(body, "Could not create custom rule"));
+  }
+
+  if (typeof body !== "object" || body === null || !("rule" in body)) {
+    throw new Error("Could not create custom rule");
+  }
+
+  return (body as { rule: CustomRule }).rule;
+}
+
+export async function updateCustomRule(
+  id: string,
+  payload: Partial<CustomRulePayload>,
+): Promise<CustomRule> {
+  const response = await fetch(`${API_URL}/api/rules/${id}`, {
+    method: "PATCH",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const body: unknown = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    throw new Error(readErrorMessage(body, "Could not update custom rule"));
+  }
+
+  if (typeof body !== "object" || body === null || !("rule" in body)) {
+    throw new Error("Could not update custom rule");
+  }
+
+  return (body as { rule: CustomRule }).rule;
+}
+
+export async function deleteCustomRule(id: string): Promise<void> {
+  const response = await fetch(`${API_URL}/api/rules/${id}`, {
+    method: "DELETE",
+    credentials: "include",
+  });
+  const body: unknown = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    throw new Error(readErrorMessage(body, "Could not delete custom rule"));
+  }
+}
+
+// ── Settings ────────────────────────────────────────────────────────────────
+
+export type ReviewPreferences = {
+  autoReviewOnWebhook: boolean;
+  minSeverity: RuleSeverity;
+  includeCustomRules: boolean;
+};
+
+export type SettingsData = {
+  account: AuthUser;
+  githubConnection: {
+    connected: boolean;
+    login: string;
+    scope: string | null;
+    connectedRepositories: number;
+    updatedAt: string | null;
+  };
+  preferences: ReviewPreferences;
+  aiProvider: {
+    provider: "local" | "gemini" | "mock";
+    model: string | null;
+    statusLabel: string;
+    description: string;
+  };
+};
+
+export async function fetchSettings(): Promise<SettingsData> {
+  const response = await fetch(`${API_URL}/api/settings`, {
+    credentials: "include",
+  });
+  const body: unknown = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    throw new Error(
+      readErrorMessage(
+        body,
+        response.status === 401
+          ? "Sign in with GitHub to view settings."
+          : "Could not load settings",
+      ),
+    );
+  }
+
+  if (
+    typeof body !== "object" ||
+    body === null ||
+    !("account" in body) ||
+    !("githubConnection" in body) ||
+    !("preferences" in body) ||
+    !("aiProvider" in body)
+  ) {
+    throw new Error("Could not load settings");
+  }
+
+  return body as SettingsData;
+}
+
+export async function updateReviewPreferences(
+  payload: Partial<ReviewPreferences>,
+): Promise<ReviewPreferences> {
+  const response = await fetch(`${API_URL}/api/settings/preferences`, {
+    method: "PATCH",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const body: unknown = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    throw new Error(
+      readErrorMessage(body, "Could not update review preferences"),
+    );
+  }
+
+  if (typeof body !== "object" || body === null || !("preferences" in body)) {
+    throw new Error("Could not update review preferences");
+  }
+
+  return (body as { preferences: ReviewPreferences }).preferences;
+}
+
 export async function signOut(): Promise<void> {
   const response = await fetch(`${API_URL}/api/auth/logout`, {
     method: "POST",

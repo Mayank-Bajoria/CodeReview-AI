@@ -5,6 +5,10 @@ import { runPullRequestReviewForUser } from "../review/prismaReviewStore.js";
 import type { ReviewEngineResult } from "../review/runReview.js";
 import type { AiReviewProvider } from "../review/types.js";
 import {
+  loadUserReviewPreferences,
+  type ReviewPreferences,
+} from "../settings/settings.js";
+import {
   handleGithubWebhook,
   type PullRequestSyncEvent,
 } from "../webhooks/handleGithubWebhook.js";
@@ -18,6 +22,7 @@ export async function dispatchWebhookReview(
   event: PullRequestSyncEvent,
   deps: {
     findUser: (repositoryId: string) => Promise<string | null>;
+    loadPreferences?: (userId: string) => Promise<ReviewPreferences>;
     createProvider: () => AiReviewProvider;
     runReview: (
       userId: string,
@@ -26,6 +31,7 @@ export async function dispatchWebhookReview(
     ) => Promise<ReviewEngineResult>;
   } = {
     findUser: findReviewUserForRepository,
+    loadPreferences: loadUserReviewPreferences,
     createProvider: createReviewProvider,
     runReview: runPullRequestReviewForUser,
   },
@@ -37,6 +43,16 @@ export async function dispatchWebhookReview(
         `Skipping automatic review for pull request ${event.pullRequestId}: no repository member with GitHub credentials`,
       );
       return;
+    }
+
+    if (deps.loadPreferences) {
+      const preferences = await deps.loadPreferences(userId);
+      if (!preferences.autoReviewOnWebhook) {
+        console.info(
+          `Skipping automatic review for pull request ${event.pullRequestId}: disabled in user preferences`,
+        );
+        return;
+      }
     }
 
     const result = await deps.runReview(

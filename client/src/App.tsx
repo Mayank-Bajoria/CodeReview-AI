@@ -2,10 +2,13 @@ import { useEffect, useState } from "react";
 import { fetchCurrentUser, signOut, type AuthUser } from "./auth/github.ts";
 import { DashboardLayout } from "./components/layout/DashboardLayout.tsx";
 import { SectionPlaceholder } from "./components/layout/SectionPlaceholder.tsx";
+import { AnalyticsPage } from "./components/analytics/AnalyticsPage.tsx";
 import { OverviewPage } from "./components/overview/OverviewPage.tsx";
 import { ReviewHistoryPage } from "./components/history/ReviewHistoryPage.tsx";
 import { PullRequestsPage } from "./components/pullRequests/PullRequestsPage.tsx";
 import { RepositoriesPage } from "./components/repositories/RepositoriesPage.tsx";
+import { CustomRulesPage } from "./components/rules/CustomRulesPage.tsx";
+import { SettingsPage } from "./components/settings/SettingsPage.tsx";
 import {
   navItems,
 } from "./data/mockDashboard.ts";
@@ -110,6 +113,17 @@ export default function App() {
         <ReviewHistoryPage
           signedIn={authUser !== null}
           onNavigateToPr={handleNavigateToPr}
+        />
+      ) : activeNav === "analytics" ? (
+        <AnalyticsPage signedIn={authUser !== null} />
+      ) : activeNav === "rules" ? (
+        <CustomRulesPage signedIn={authUser !== null} />
+      ) : activeNav === "settings" ? (
+        <SettingsPage
+          signedIn={authUser !== null}
+          onSignOut={() => {
+            void handleSignOut();
+          }}
         />
       ) : (
         <SectionPlaceholder title={page.label} description={page.description} />

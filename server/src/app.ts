@@ -6,12 +6,15 @@ import { env } from "./config/env.js";
 import { SESSION_COOKIE_NAME, sessionCookieOptions } from "./config/session.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 import { notFound } from "./middleware/notFound.js";
+import { analyticsRouter } from "./routes/analytics.js";
 import { authRouter } from "./routes/auth.js";
 import { healthRouter } from "./routes/health.js";
 import { overviewRouter } from "./routes/overview.js";
 import { pullRequestsRouter } from "./routes/pullRequests.js";
 import { repositoriesRouter } from "./routes/repositories.js";
 import { rootRouter } from "./routes/root.js";
+import { rulesRouter } from "./routes/rules.js";
+import { settingsRouter } from "./routes/settings.js";
 import { githubWebhookRouter } from "./routes/webhooks.js";
 
 export function createApp() {
@@ -47,8 +50,11 @@ export function createApp() {
   app.use(rootRouter);
   app.use("/api", healthRouter);
   app.use("/api/auth", authRouter);
+  app.use("/api/analytics", analyticsRouter);
   app.use("/api/overview", overviewRouter);
   app.use("/api/repositories", repositoriesRouter);
+  app.use("/api/rules", rulesRouter);
+  app.use("/api/settings", settingsRouter);
   app.use("/api/pull-requests", pullRequestsRouter);
 
   app.use(notFound);

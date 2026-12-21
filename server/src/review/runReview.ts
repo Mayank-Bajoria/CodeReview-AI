@@ -3,6 +3,15 @@ import {
   preprocessChangedFiles,
   type ChangedFileInput,
 } from "../pullRequests/preprocessDiff.js";
+import {
+  evaluateCustomRules,
+  mergeCustomRuleFindings,
+  type EvaluableCustomRule,
+} from "../rules/evaluateCustomRules.js";
+import {
+  DEFAULT_REVIEW_PREFERENCES,
+  type ReviewPreferences,
+} from "../settings/settings.js";
 import { GeminiReviewError } from "./geminiReviewError.js";
 import { LocalReviewError } from "./localProvider.js";
 import { InvalidAiReviewError } from "./parseAiReview.js";
@@ -12,6 +21,7 @@ import type { AiReviewProvider, AiReviewResult } from "./types.js";
 export type ReviewSubject = {
   id: string;
   headSha: string;
+  repositoryId?: string;
 };
 
 export type StoredReview = {
@@ -48,6 +58,11 @@ export async function runPullRequestReview(options: {
     userId: string,
     pullRequestId: string,
   ) => Promise<ChangedFileInput[]>;
+  loadEnabledRules?: (
+    userId: string,
+    repositoryId?: string,
+  ) => Promise<EvaluableCustomRule[]>;
+  loadPreferences?: (userId: string) => Promise<ReviewPreferences>;
   store: ReviewStore;
 }): Promise<ReviewEngineResult> {
   const pullRequest = await options.findPullRequest(
@@ -73,7 +88,27 @@ export async function runPullRequestReview(options: {
     );
     const preprocessed = preprocessChangedFiles(files);
     const raw = await options.provider.review(preprocessed);
-    const review = parseAiReview(raw, preprocessed);
+    const baseReview = parseAiReview(raw, preprocessed);
+    const preferences = options.loadPreferences
+      ? await options.loadPreferences(options.userId)
+      : DEFAULT_REVIEW_PREFERENCES;
+    const enabledRules =
+      preferences.includeCustomRules && options.loadEnabledRules
+        ? await options.loadEnabledRules(options.userId, pullRequest.repositoryId)
+        : [];
+    const customFindings = evaluateCustomRules(preprocessed, enabledRules);
+    const merged = mergeCustomRuleFindings(baseReview, customFindings);
+    const minRank = SEVERITY_RANK[preferences.minSeverity];
+    const filteredFindings =
+      minRank > 0
+        ? merged.findings.filter(
+            (finding) => SEVERITY_RANK[finding.severity] >= minRank,
+          )
+        : merged.findings;
+    const review =
+      filteredFindings.length === merged.findings.length
+        ? merged
+        : { ...merged, findings: filteredFindings };
     await options.store.complete(claim.id, review);
     return { outcome: "completed", reviewId: claim.id };
   } catch (error) {
@@ -86,6 +121,14 @@ export async function runPullRequestReview(options: {
     return { outcome: "failed", reviewId: claim.id, message };
   }
 }
+
+const SEVERITY_RANK: Record<"INFO" | "LOW" | "MEDIUM" | "HIGH" | "CRITICAL", number> = {
+  INFO: 0,
+  LOW: 1,
+  MEDIUM: 2,
+  HIGH: 3,
+  CRITICAL: 4,
+};
 
 function safeReviewError(error: unknown): string {
   if (error instanceof InvalidAiReviewError) {

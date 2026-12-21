@@ -3,6 +3,7 @@ import { prisma } from "../db/prisma.js";
 import { connectedPullRequestByIdWhere } from "../pullRequests/queries.js";
 import { listChangedFilesForUser } from "../pullRequests/files.js";
 import { mockAiReviewProvider } from "./mockProvider.js";
+import { loadUserReviewPreferences } from "../settings/settings.js";
 import { runPullRequestReview } from "./runReview.js";
 import type { ReviewEngineResult, ReviewStore } from "./runReview.js";
 import type { AiReviewProvider } from "./types.js";
@@ -256,9 +257,32 @@ export async function runPullRequestReviewForUser(
     findPullRequest: async (currentUserId, id) =>
       prisma.pullRequest.findFirst({
         where: connectedPullRequestByIdWhere(currentUserId, id),
-        select: { id: true, headSha: true },
+        select: { id: true, headSha: true, repositoryId: true },
       }),
     loadChangedFiles: listChangedFilesForUser,
+    loadEnabledRules: async (currentUserId, repositoryId) =>
+      prisma.customRule.findMany({
+        where: {
+          userId: currentUserId,
+          enabled: true,
+          ...(repositoryId
+            ? { OR: [{ repositoryId: null }, { repositoryId }] }
+            : { repositoryId: null }),
+        },
+        orderBy: { createdAt: "asc" },
+        select: {
+          id: true,
+          name: true,
+          description: true,
+          pattern: true,
+          filePattern: true,
+          category: true,
+          severity: true,
+          suggestedFix: true,
+          enabled: true,
+        },
+      }),
+    loadPreferences: loadUserReviewPreferences,
   });
 }
 
