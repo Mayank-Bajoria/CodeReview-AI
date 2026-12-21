@@ -22,7 +22,8 @@ const navIcons = {
 } as const;
 
 type SidebarProps = {
-  user: CurrentUser;
+  user: CurrentUser | null;
+  workspaceLabel: string;
   items: NavItem[];
   activeNav: NavId;
   open: boolean;
@@ -33,6 +34,7 @@ type SidebarProps = {
 
 export function Sidebar({
   user,
+  workspaceLabel,
   items,
   activeNav,
   open,
@@ -54,7 +56,7 @@ export function Sidebar({
           <p className="truncate text-sm font-semibold tracking-tight text-zinc-50">
             CodeReview AI
           </p>
-          <p className="truncate text-xs text-zinc-500">Northwind</p>
+          <p className="truncate text-xs text-zinc-500">{workspaceLabel}</p>
         </div>
       </div>
 
@@ -82,18 +84,20 @@ export function Sidebar({
       </nav>
 
       <div className="border-t border-zinc-800 p-3">
-        <div className="flex items-center gap-3 rounded-lg px-2 py-2">
-          <span className="relative grid size-9 place-items-center rounded-full bg-zinc-800 text-xs font-medium text-zinc-100">
-            {user.initials}
-            <span className="absolute right-0 bottom-0 size-2 rounded-full bg-emerald-400 ring-2 ring-zinc-950" />
-          </span>
-          <div className="min-w-0">
-            <p className="truncate text-sm font-medium text-zinc-100">
-              {user.name}
-            </p>
-            <p className="truncate text-xs text-zinc-500">{user.email}</p>
+        {user ? (
+          <div className="flex items-center gap-3 rounded-lg px-2 py-2">
+            <span className="relative grid size-9 place-items-center rounded-full bg-zinc-800 text-xs font-medium text-zinc-100">
+              {user.initials}
+              <span className="absolute right-0 bottom-0 size-2 rounded-full bg-emerald-400 ring-2 ring-zinc-950" />
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium text-zinc-100">
+                {user.name}
+              </p>
+              <p className="truncate text-xs text-zinc-500">{user.email}</p>
+            </div>
           </div>
-        </div>
+        ) : null}
         {signedIn ? (
           <button
             type="button"
@@ -105,7 +109,7 @@ export function Sidebar({
         ) : (
           <a
             href={githubSignInUrl}
-            className="mt-2 flex w-full items-center justify-center rounded-lg bg-zinc-100 px-3 py-2 text-sm font-medium text-zinc-950 hover:bg-white"
+            className="flex w-full items-center justify-center rounded-lg bg-zinc-100 px-3 py-2 text-sm font-medium text-zinc-950 hover:bg-white"
           >
             Sign in with GitHub
           </a>

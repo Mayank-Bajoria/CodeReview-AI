@@ -9,7 +9,8 @@ import { Sidebar } from "./Sidebar.tsx";
 import { TopNav } from "./TopNav.tsx";
 
 type DashboardLayoutProps = {
-  user: CurrentUser;
+  user: CurrentUser | null;
+  workspaceLabel: string;
   notifications: AppNotification[];
   navItems: NavItem[];
   activeNav: NavId;
@@ -26,6 +27,7 @@ type DashboardLayoutProps = {
 
 export function DashboardLayout({
   user,
+  workspaceLabel,
   notifications,
   navItems,
   activeNav,
@@ -51,6 +53,7 @@ export function DashboardLayout({
       ) : null}
       <Sidebar
         user={user}
+        workspaceLabel={workspaceLabel}
         items={navItems}
         activeNav={activeNav}
         open={sidebarOpen}

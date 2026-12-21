@@ -1,43 +1,55 @@
-import type { RepositorySummary } from "../../types/dashboard.ts";
+import type { OverviewRepository } from "../../auth/github.ts";
 import { StatusBadge } from "../ui/StatusBadge.tsx";
 
 const languageColors: Record<string, string> = {
   TypeScript: "bg-sky-400",
+  JavaScript: "bg-amber-300",
   Swift: "bg-orange-400",
   HCL: "bg-violet-400",
   Python: "bg-yellow-300",
   Go: "bg-cyan-300",
 };
 
+function formatDate(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
 export function RepositoryCard({
   repository,
 }: {
-  repository: RepositorySummary;
+  repository: OverviewRepository;
 }) {
-  const dot = languageColors[repository.language] ?? "bg-zinc-400";
+  const languageLabel = repository.language ?? "Unknown";
+  const dot = languageColors[languageLabel] ?? "bg-zinc-400";
 
   return (
     <article className="flex flex-col rounded-xl border border-zinc-800 bg-zinc-900/70 p-5 shadow-sm shadow-black/20 transition hover:border-zinc-700 hover:bg-zinc-900">
       <div className="flex items-start justify-between gap-3">
         <h3 className="font-mono text-sm leading-5 text-zinc-100">
-          {repository.name}
+          {repository.fullName}
         </h3>
         <span className="shrink-0 text-xs text-zinc-500">
-          {repository.updatedAt}
+          {formatDate(repository.updatedAt)}
         </span>
       </div>
       <p className="mt-3 flex items-center gap-2 text-sm text-zinc-400">
         <span className={`size-2 rounded-full ${dot}`} aria-hidden="true" />
-        {repository.language}
+        {languageLabel}
       </p>
       <div className="mt-5 flex items-center justify-between gap-3">
         <p className="text-sm text-zinc-300">
           <span className="font-medium text-zinc-100">
-            {repository.openPrs}
+            {repository.openPullRequests}
           </span>{" "}
-          open {repository.openPrs === 1 ? "PR" : "PRs"}
+          open {repository.openPullRequests === 1 ? "PR" : "PRs"}
         </p>
-        <StatusBadge status={repository.latestStatus} />
+        <StatusBadge status={repository.latestReviewStatus} />
       </div>
     </article>
   );

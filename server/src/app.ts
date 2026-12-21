@@ -8,6 +8,7 @@ import { errorHandler } from "./middleware/errorHandler.js";
 import { notFound } from "./middleware/notFound.js";
 import { authRouter } from "./routes/auth.js";
 import { healthRouter } from "./routes/health.js";
+import { overviewRouter } from "./routes/overview.js";
 import { pullRequestsRouter } from "./routes/pullRequests.js";
 import { repositoriesRouter } from "./routes/repositories.js";
 import { rootRouter } from "./routes/root.js";
@@ -46,6 +47,7 @@ export function createApp() {
   app.use(rootRouter);
   app.use("/api", healthRouter);
   app.use("/api/auth", authRouter);
+  app.use("/api/overview", overviewRouter);
   app.use("/api/repositories", repositoriesRouter);
   app.use("/api/pull-requests", pullRequestsRouter);
 

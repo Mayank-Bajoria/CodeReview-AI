@@ -39,13 +39,32 @@ export const prismaWebhookStore: WebhookStore = {
 
   async savePullRequest(repositoryId, pullRequest) {
     const data = pullRequestData(pullRequest);
-    await prisma.pullRequest.upsert({
+    const saved = await prisma.pullRequest.upsert({
       where: { githubId: pullRequest.githubId },
       create: { ...data, repositoryId },
       update: data,
+      select: { id: true },
     });
+    return saved.id;
   },
 };
+
+export async function findReviewUserForRepository(
+  repositoryId: string,
+): Promise<string | null> {
+  const member = await prisma.repositoryMember.findFirst({
+    where: {
+      repositoryId,
+      user: {
+        githubCredential: { isNot: null },
+      },
+    },
+    orderBy: { createdAt: "asc" },
+    select: { userId: true },
+  });
+
+  return member?.userId ?? null;
+}
 
 function pullRequestData(pullRequest: PullRequestSnapshot) {
   return {

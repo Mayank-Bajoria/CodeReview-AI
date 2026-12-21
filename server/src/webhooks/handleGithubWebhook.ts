@@ -1,6 +1,13 @@
 import type { PullRequestSnapshot } from "./pullRequestEvent.js";
 import { parseGithubEvent } from "./pullRequestEvent.js";
 
+export type PullRequestSyncEvent = {
+  repositoryId: string;
+  pullRequestId: string;
+  action: "opened" | "reopened" | "synchronize";
+  headSha: string;
+};
+
 export type WebhookStore = {
   findDelivery(id: string): Promise<boolean>;
   saveDelivery(
@@ -12,7 +19,7 @@ export type WebhookStore = {
   savePullRequest(
     repositoryId: string,
     pullRequest: PullRequestSnapshot,
-  ): Promise<void>;
+  ): Promise<string>;
 };
 
 export type WebhookResult =
@@ -32,6 +39,8 @@ export type WebhookResult =
 
 const DELIVERY_ID = /^[A-Za-z0-9-]{1,128}$/;
 
+const REVIEWABLE_ACTIONS = new Set(["opened", "reopened", "synchronize"]);
+
 export async function handleGithubWebhook(
   input: {
     event: string | undefined;
@@ -39,6 +48,9 @@ export async function handleGithubWebhook(
     payload: unknown;
   },
   store: WebhookStore,
+  options?: {
+    onPullRequestSync?: (event: PullRequestSyncEvent) => void | Promise<void>;
+  },
 ): Promise<WebhookResult> {
   const deliveryId = input.deliveryId?.trim() ?? "";
 
@@ -70,8 +82,24 @@ export async function handleGithubWebhook(
       );
     }
 
-    await store.savePullRequest(repository.id, parsed.pullRequest);
-    return finish(await store.saveDelivery(deliveryId, event, parsed.action), {
+    const pullRequestId = await store.savePullRequest(
+      repository.id,
+      parsed.pullRequest,
+    );
+    const saved = await store.saveDelivery(deliveryId, event, parsed.action);
+    if (
+      saved === "saved" &&
+      parsed.pullRequest.state === "open" &&
+      REVIEWABLE_ACTIONS.has(parsed.action)
+    ) {
+      await options?.onPullRequestSync?.({
+        repositoryId: repository.id,
+        pullRequestId,
+        action: parsed.action as PullRequestSyncEvent["action"],
+        headSha: parsed.pullRequest.headSha,
+      });
+    }
+    return finish(saved, {
       httpStatus: 202,
       body: { status: "accepted" },
     });

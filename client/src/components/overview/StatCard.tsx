@@ -1,14 +1,15 @@
 import type { ReactNode } from "react";
-import type { SummaryStat } from "../../types/dashboard.ts";
 
-const toneStyles = {
-  positive: "text-emerald-300",
-  negative: "text-rose-300",
-  neutral: "text-zinc-400",
-} as const;
+export type OverviewStatCardData = {
+  id: string;
+  label: string;
+  value: string;
+  suffix?: string;
+  hint: string;
+};
 
 type StatCardProps = {
-  stat: SummaryStat;
+  stat: OverviewStatCardData;
   icon: ReactNode;
 };
 
@@ -29,7 +30,7 @@ export function StatCard({ stat, icon }: StatCardProps) {
           </span>
         ) : null}
       </p>
-      <p className={`mt-2 text-sm ${toneStyles[stat.tone]}`}>{stat.delta}</p>
+      <p className="mt-2 text-sm text-zinc-400">{stat.hint}</p>
     </article>
   );
 }

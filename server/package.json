@@ -10,7 +10,7 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:studio": "prisma studio",
-    "test": "node --import tsx --test src/webhooks/*.test.ts src/pullRequests/*.test.ts src/review/*.test.ts",
+    "test": "node --import tsx --test src/webhooks/*.test.ts src/pullRequests/*.test.ts src/review/*.test.ts src/overview/*.test.ts",
     "webhook:sample": "tsx scripts/send-sample-webhook.ts"
   },
   "keywords": [],

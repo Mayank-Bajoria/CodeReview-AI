@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { fetchCurrentUser, signOut, type AuthUser } from "./auth/github.ts";
 import { DashboardLayout } from "./components/layout/DashboardLayout.tsx";
 import { SectionPlaceholder } from "./components/layout/SectionPlaceholder.tsx";
@@ -7,18 +7,9 @@ import { ReviewHistoryPage } from "./components/history/ReviewHistoryPage.tsx";
 import { PullRequestsPage } from "./components/pullRequests/PullRequestsPage.tsx";
 import { RepositoriesPage } from "./components/repositories/RepositoriesPage.tsx";
 import {
-  currentUser,
   navItems,
-  notifications,
-  repositories,
-  reviews,
-  summaryStats,
 } from "./data/mockDashboard.ts";
-import type { NavId } from "./types/dashboard.ts";
-
-function matchesQuery(values: string[], query: string) {
-  return values.some((value) => value.toLowerCase().includes(query));
-}
+import type { CurrentUser, NavId } from "./types/dashboard.ts";
 
 export default function App() {
   const [activeNav, setActiveNav] = useState<NavId>("overview");
@@ -45,14 +36,15 @@ export default function App() {
   }, []);
 
   const page = navItems.find((item) => item.id === activeNav) ?? navItems[0];
-  const displayUser = authUser
+  const displayUser: CurrentUser | null = authUser
     ? {
         name: authUser.name ?? authUser.login,
         email: authUser.email ?? authUser.login,
         role: "GitHub",
         initials: authUser.login.slice(0, 2).toUpperCase(),
       }
-    : currentUser;
+    : null;
+  const workspaceLabel = authUser ? `@${authUser.login}` : "GitHub PR Reviewer";
 
   async function handleSignOut() {
     try {
@@ -62,28 +54,6 @@ export default function App() {
       setAuthNotice("Sign out failed. Try again.");
     }
   }
-
-  const normalizedQuery = query.trim().toLowerCase();
-
-  const visibleReviews = useMemo(() => {
-    if (!normalizedQuery) return reviews;
-    return reviews.filter((review) =>
-      matchesQuery(
-        [review.title, review.repository, review.author, review.status],
-        normalizedQuery,
-      ),
-    );
-  }, [normalizedQuery]);
-
-  const visibleRepositories = useMemo(() => {
-    if (!normalizedQuery) return repositories;
-    return repositories.filter((repository) =>
-      matchesQuery(
-        [repository.name, repository.language, repository.latestStatus],
-        normalizedQuery,
-      ),
-    );
-  }, [normalizedQuery]);
 
   /**
    * Called by ReviewHistoryPage when the user clicks "View PR".
@@ -106,7 +76,8 @@ export default function App() {
   return (
     <DashboardLayout
       user={displayUser}
-      notifications={notifications}
+      workspaceLabel={workspaceLabel}
+      notifications={[]}
       navItems={navItems}
       activeNav={activeNav}
       pageTitle={page.label}
@@ -126,12 +97,7 @@ export default function App() {
         </p>
       ) : null}
       {activeNav === "overview" ? (
-        <OverviewPage
-          stats={summaryStats}
-          reviews={visibleReviews}
-          repositories={visibleRepositories}
-          query={query.trim()}
-        />
+        <OverviewPage signedIn={authUser !== null} query={query} />
       ) : activeNav === "repositories" ? (
         <RepositoriesPage signedIn={authUser !== null} query={query} />
       ) : activeNav === "pull-requests" ? (

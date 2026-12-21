@@ -25,7 +25,7 @@ function SearchField({
 
 type TopNavProps = {
   title: string;
-  user: CurrentUser;
+  user: CurrentUser | null;
   notifications: AppNotification[];
   query: string;
   onQueryChange: (value: string) => void;
@@ -93,38 +93,52 @@ export function TopNav({
         <button
           type="button"
           className="relative grid size-9 place-items-center rounded-lg border border-zinc-800 text-zinc-300 hover:bg-zinc-900"
-          aria-label={`Notifications, ${notifications.length} unread`}
+          aria-label={
+            notifications.length > 0
+              ? `Notifications, ${notifications.length} unread`
+              : "Notifications"
+          }
           aria-expanded={open}
           onClick={() => setOpen((current) => !current)}
         >
           <BellIcon />
-          <span className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-cyan-400" />
+          {notifications.length > 0 ? (
+            <span className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-cyan-400" />
+          ) : null}
         </button>
         {open ? (
           <div className="absolute right-0 z-20 mt-2 w-80 overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900 shadow-lg shadow-black/40">
             <p className="border-b border-zinc-800 px-4 py-3 text-sm font-medium text-zinc-100">
               Notifications
             </p>
-            <ul>
-              {notifications.map((note) => (
-                <li
-                  key={note.id}
-                  className="border-b border-zinc-800/80 px-4 py-3 last:border-b-0"
-                >
-                  <p className="text-sm text-zinc-100">{note.title}</p>
-                  <p className="mt-0.5 text-sm text-zinc-400">{note.detail}</p>
-                  <p className="mt-1 text-xs text-zinc-500">{note.time}</p>
-                </li>
-              ))}
-            </ul>
+            {notifications.length === 0 ? (
+              <p className="px-4 py-6 text-center text-sm text-zinc-500">
+                No notifications
+              </p>
+            ) : (
+              <ul>
+                {notifications.map((note) => (
+                  <li
+                    key={note.id}
+                    className="border-b border-zinc-800/80 px-4 py-3 last:border-b-0"
+                  >
+                    <p className="text-sm text-zinc-100">{note.title}</p>
+                    <p className="mt-0.5 text-sm text-zinc-400">{note.detail}</p>
+                    <p className="mt-1 text-xs text-zinc-500">{note.time}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         ) : null}
       </div>
 
-      <div className="grid size-9 place-items-center rounded-full bg-zinc-800 text-xs font-medium text-zinc-100 ring-1 ring-zinc-700">
-        <span className="sr-only">{user.name}</span>
-        {user.initials}
-      </div>
+      {user ? (
+        <div className="grid size-9 place-items-center rounded-full bg-zinc-800 text-xs font-medium text-zinc-100 ring-1 ring-zinc-700">
+          <span className="sr-only">{user.name}</span>
+          {user.initials}
+        </div>
+      ) : null}
       </div>
       <div className="px-4 pb-3 lg:hidden">
         <SearchField query={query} onQueryChange={onQueryChange} />

@@ -1,6 +1,13 @@
+import "dotenv/config";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { handleGithubWebhook, type WebhookStore } from "./handleGithubWebhook.js";
+import { dispatchWebhookReview } from "../routes/webhooks.js";
+import { mockAiReviewProvider } from "../review/mockProvider.js";
+import {
+  handleGithubWebhook,
+  type PullRequestSyncEvent,
+  type WebhookStore,
+} from "./handleGithubWebhook.js";
 import type { PullRequestSnapshot } from "./pullRequestEvent.js";
 
 const deliveryId = "11111111-2222-4333-8444-555555555555";
@@ -48,6 +55,7 @@ function memoryStore() {
     async savePullRequest(_repositoryId, pullRequest) {
       pullRequestSaves += 1;
       saved.push(pullRequest);
+      return `pr_${pullRequestSaves}`;
     },
   };
 
@@ -117,5 +125,128 @@ describe("GitHub webhook deliveries", () => {
       body: { status: "ignored", reason: "unsupported_event" },
     });
     assert.equal(memory.deliveryCount(), 1);
+  });
+
+  it("triggers review dispatch once for a new open PR and skips duplicate deliveries", async () => {
+    const memory = memoryStore();
+    const dispatched: PullRequestSyncEvent[] = [];
+
+    const first = await handleGithubWebhook(
+      {
+        event: "pull_request",
+        deliveryId: "delivery-open-1",
+        payload: pullRequestPayload("opened"),
+      },
+      memory.store,
+      { onPullRequestSync: (event) => { dispatched.push(event); } },
+    );
+    const duplicate = await handleGithubWebhook(
+      {
+        event: "pull_request",
+        deliveryId: "delivery-open-1",
+        payload: pullRequestPayload("opened"),
+      },
+      memory.store,
+      { onPullRequestSync: (event) => { dispatched.push(event); } },
+    );
+
+    assert.deepEqual(first, { httpStatus: 202, body: { status: "accepted" } });
+    assert.deepEqual(duplicate, { httpStatus: 202, body: { status: "duplicate" } });
+    assert.deepEqual(dispatched, [
+      {
+        repositoryId: "repo_1",
+        pullRequestId: "pr_1",
+        action: "opened",
+        headSha: "0123456789abcdef0123456789abcdef01234567",
+      },
+    ]);
+  });
+
+  it("triggers review dispatch for reopened and synchronize open PRs", async () => {
+    const memory = memoryStore();
+    const dispatched: PullRequestSyncEvent[] = [];
+
+    await handleGithubWebhook(
+      {
+        event: "pull_request",
+        deliveryId: "delivery-reopen",
+        payload: pullRequestPayload("reopened"),
+      },
+      memory.store,
+      { onPullRequestSync: (event) => { dispatched.push(event); } },
+    );
+    await handleGithubWebhook(
+      {
+        event: "pull_request",
+        deliveryId: "delivery-sync",
+        payload: pullRequestPayload("synchronize"),
+      },
+      memory.store,
+      { onPullRequestSync: (event) => { dispatched.push(event); } },
+    );
+
+    assert.equal(dispatched.length, 2);
+    assert.equal(dispatched[0]?.action, "reopened");
+    assert.equal(dispatched[1]?.action, "synchronize");
+  });
+
+  it("does not trigger review dispatch for closed PRs", async () => {
+    const memory = memoryStore();
+    const dispatched: PullRequestSyncEvent[] = [];
+
+    const result = await handleGithubWebhook(
+      {
+        event: "pull_request",
+        deliveryId: "delivery-closed",
+        payload: pullRequestPayload("closed"),
+      },
+      memory.store,
+      { onPullRequestSync: (event) => { dispatched.push(event); } },
+    );
+
+    assert.deepEqual(result, { httpStatus: 202, body: { status: "accepted" } });
+    assert.equal(dispatched.length, 0);
+  });
+
+  it("handles missing repository credentials and background review failures safely", async () => {
+    const syncEvent: PullRequestSyncEvent = {
+      repositoryId: "repo_1",
+      pullRequestId: "pr_1",
+      action: "opened",
+      headSha: "0123456789abcdef0123456789abcdef01234567",
+    };
+
+    let reviewCalled = false;
+    await dispatchWebhookReview(syncEvent, {
+      findUser: async () => null,
+      createProvider: () => mockAiReviewProvider,
+      runReview: async () => {
+        reviewCalled = true;
+        return { outcome: "completed", reviewId: "rev_1" };
+      },
+    });
+    assert.equal(reviewCalled, false);
+
+    const loggedErrors: string[] = [];
+    const originalError = console.error;
+    const secret = "ghp_abcdefghijklmnopqrstuvwxyz123456";
+    console.error = (...args: unknown[]) => {
+      loggedErrors.push(args.map(String).join(" "));
+    };
+
+    try {
+      await dispatchWebhookReview(syncEvent, {
+        findUser: async () => "user_1",
+        createProvider: () => mockAiReviewProvider,
+        runReview: async () => {
+          throw new Error(`Unexpected failure with ${secret}`);
+        },
+      });
+    } finally {
+      console.error = originalError;
+    }
+
+    assert.equal(loggedErrors.length, 1);
+    assert.equal(loggedErrors.some((line) => line.includes(secret)), false);
   });
 });

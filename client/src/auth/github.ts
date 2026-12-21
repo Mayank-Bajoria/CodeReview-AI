@@ -479,6 +479,85 @@ export async function fetchAllReviews(page = 1): Promise<ReviewHistoryList> {
   return body as ReviewHistoryList;
 }
 
+// ── Overview ────────────────────────────────────────────────────────────────
+
+export type OverviewStats = {
+  connectedRepositories: number;
+  completedReviews: number;
+  totalIssues: number;
+  averageQualityScore: number | null;
+};
+
+export type OverviewRecentReview = {
+  id: string;
+  pullRequestId: string;
+  pullRequestNumber: number;
+  pullRequestTitle: string;
+  authorLogin: string;
+  repositoryName: string;
+  status: string;
+  issuesFound: number;
+  qualityScore: number | null;
+  riskLevel: string | null;
+  reviewedAt: string;
+};
+
+export type OverviewRepository = {
+  id: string;
+  githubId: string;
+  fullName: string;
+  language: string | null;
+  updatedAt: string;
+  openPullRequests: number;
+  latestReviewStatus: string | null;
+};
+
+export type OverviewData = {
+  stats: OverviewStats;
+  recentReviews: OverviewRecentReview[];
+  repositories: OverviewRepository[];
+};
+
+export async function fetchOverview(): Promise<OverviewData> {
+  const response = await fetch(`${API_URL}/api/overview`, {
+    credentials: "include",
+  });
+  const body: unknown = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    throw new Error(
+      readErrorMessage(
+        body,
+        response.status === 401
+          ? "Sign in with GitHub to load overview."
+          : "Could not load overview",
+      ),
+    );
+  }
+
+  if (!isOverviewData(body)) {
+    throw new Error("Could not load overview");
+  }
+
+  return body;
+}
+
+function isOverviewData(value: unknown): value is OverviewData {
+  if (typeof value !== "object" || value === null) return false;
+  const record = value as Record<string, unknown>;
+  if (typeof record.stats !== "object" || record.stats === null) return false;
+  const stats = record.stats as Record<string, unknown>;
+  return (
+    typeof stats.connectedRepositories === "number" &&
+    typeof stats.completedReviews === "number" &&
+    typeof stats.totalIssues === "number" &&
+    (typeof stats.averageQualityScore === "number" ||
+      stats.averageQualityScore === null) &&
+    Array.isArray(record.recentReviews) &&
+    Array.isArray(record.repositories)
+  );
+}
+
 export async function signOut(): Promise<void> {
   const response = await fetch(`${API_URL}/api/auth/logout`, {
     method: "POST",

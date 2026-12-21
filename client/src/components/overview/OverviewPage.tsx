@@ -1,9 +1,9 @@
-import type { ReactNode } from "react";
-import type {
-  PullRequestReview,
-  RepositorySummary,
-  SummaryStat,
-} from "../../types/dashboard.ts";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  fetchOverview,
+  githubSignInUrl,
+  type OverviewData,
+} from "../../auth/github.ts";
 import {
   AnalyticsIcon,
   IssuesIcon,
@@ -13,7 +13,7 @@ import {
 } from "../ui/icons.tsx";
 import { RepositoryCard } from "./RepositoryCard.tsx";
 import { ReviewTable } from "./ReviewTable.tsx";
-import { StatCard } from "./StatCard.tsx";
+import { StatCard, type OverviewStatCardData } from "./StatCard.tsx";
 
 const statIcons: Record<string, ReactNode> = {
   repositories: <RepositoriesIcon />,
@@ -23,18 +23,174 @@ const statIcons: Record<string, ReactNode> = {
 };
 
 type OverviewPageProps = {
-  stats: SummaryStat[];
-  reviews: PullRequestReview[];
-  repositories: RepositorySummary[];
+  signedIn: boolean;
   query: string;
 };
 
-export function OverviewPage({
-  stats,
-  reviews,
-  repositories,
-  query,
-}: OverviewPageProps) {
+function matchesQuery(values: (string | null)[], query: string) {
+  return values.some((value) =>
+    value !== null && value.toLowerCase().includes(query),
+  );
+}
+
+export function OverviewPage({ signedIn, query }: OverviewPageProps) {
+  const [overview, setOverview] = useState<OverviewData | null>(null);
+  const [status, setStatus] = useState<"idle" | "loading" | "ready" | "error">(
+    "idle",
+  );
+  const [errorMessage, setErrorMessage] = useState("");
+
+  useEffect(() => {
+    if (!signedIn) {
+      setOverview(null);
+      setStatus("idle");
+      setErrorMessage("");
+      return;
+    }
+
+    let cancelled = false;
+    setStatus("loading");
+    setErrorMessage("");
+
+    void fetchOverview()
+      .then((data) => {
+        if (cancelled) return;
+        setOverview(data);
+        setStatus("ready");
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        setErrorMessage(
+          err instanceof Error ? err.message : "Could not load overview",
+        );
+        setStatus("error");
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [signedIn]);
+
+  const normalizedQuery = query.trim().toLowerCase();
+
+  const visibleReviews = useMemo(() => {
+    const items = overview?.recentReviews ?? [];
+    if (!normalizedQuery) return items;
+    return items.filter((review) =>
+      matchesQuery(
+        [
+          review.pullRequestTitle,
+          review.repositoryName,
+          review.authorLogin,
+          review.status,
+          review.riskLevel,
+        ],
+        normalizedQuery,
+      ),
+    );
+  }, [overview, normalizedQuery]);
+
+  const visibleRepositories = useMemo(() => {
+    const items = overview?.repositories ?? [];
+    if (!normalizedQuery) return items;
+    return items.filter((repository) =>
+      matchesQuery(
+        [
+          repository.fullName,
+          repository.language,
+          repository.latestReviewStatus,
+        ],
+        normalizedQuery,
+      ),
+    );
+  }, [overview, normalizedQuery]);
+
+  if (!signedIn) {
+    return (
+      <section className="rounded-xl border border-dashed border-zinc-800 bg-zinc-900/40 px-6 py-16 text-center">
+        <h2 className="text-xl font-medium tracking-tight text-zinc-50">
+          Workspace overview
+        </h2>
+        <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-zinc-400">
+          Sign in with GitHub to view repository metrics, recent pull request
+          reviews, and code quality trends.
+        </p>
+        <a
+          href={githubSignInUrl}
+          className="mt-6 inline-flex rounded-lg bg-zinc-100 px-4 py-2 text-sm font-medium text-zinc-950 hover:bg-white"
+        >
+          Sign in with GitHub
+        </a>
+      </section>
+    );
+  }
+
+  if (status === "loading" || status === "idle") {
+    return (
+      <div className="space-y-6">
+        <div>
+          <h2 className="text-lg font-medium tracking-tight text-zinc-50">
+            Workspace overview
+          </h2>
+          <p className="mt-1 text-sm text-zinc-500">Loading workspace metrics…</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (status === "error" || !overview) {
+    return (
+      <div className="space-y-4">
+        <div>
+          <h2 className="text-lg font-medium tracking-tight text-zinc-50">
+            Workspace overview
+          </h2>
+        </div>
+        <p className="rounded-lg border border-rose-400/30 bg-rose-400/10 px-4 py-3 text-sm text-rose-100">
+          {errorMessage || "Could not load overview"}
+        </p>
+      </div>
+    );
+  }
+
+  const { stats } = overview;
+  const statCards: OverviewStatCardData[] = [
+    {
+      id: "repositories",
+      label: "Connected Repositories",
+      value: String(stats.connectedRepositories),
+      hint:
+        stats.connectedRepositories === 1
+          ? "1 repository linked"
+          : `${stats.connectedRepositories} repositories linked`,
+    },
+    {
+      id: "reviews",
+      label: "Completed Reviews",
+      value: String(stats.completedReviews),
+      hint: "Across connected repositories",
+    },
+    {
+      id: "issues",
+      label: "Issues Detected",
+      value: String(stats.totalIssues),
+      hint: "From completed reviews",
+    },
+    {
+      id: "quality",
+      label: "Average Code Quality Score",
+      value:
+        stats.averageQualityScore !== null
+          ? String(stats.averageQualityScore)
+          : "—",
+      suffix: stats.averageQualityScore !== null ? "/100" : undefined,
+      hint:
+        stats.averageQualityScore !== null
+          ? "Mean across completed reviews"
+          : "No completed reviews yet",
+    },
+  ];
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -43,16 +199,17 @@ export function OverviewPage({
             Workspace overview
           </h2>
           <p className="mt-1 text-sm text-zinc-500">
-            Preview activity for the Northwind engineering workspace.
+            Review activity across your connected repositories.
           </p>
         </div>
         <span className="rounded-full border border-zinc-800 bg-zinc-900 px-3 py-1 text-xs text-zinc-400">
-          Last 7 days
+          {stats.connectedRepositories}{" "}
+          {stats.connectedRepositories === 1 ? "repository" : "repositories"}
         </span>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {stats.map((stat) => (
+        {statCards.map((stat) => (
           <StatCard
             key={stat.id}
             stat={stat}
@@ -61,7 +218,7 @@ export function OverviewPage({
         ))}
       </div>
 
-      <ReviewTable reviews={reviews} query={query} />
+      <ReviewTable reviews={visibleReviews} query={query.trim()} />
 
       <section>
         <div className="mb-4 flex items-end justify-between gap-4">
@@ -70,17 +227,19 @@ export function OverviewPage({
               Connected repositories
             </h2>
             <p className="mt-1 text-sm text-zinc-500">
-              Repositories currently sending pull requests for review.
+              Repositories currently tracked by CodeReview AI.
             </p>
           </div>
         </div>
-        {repositories.length === 0 ? (
+        {visibleRepositories.length === 0 ? (
           <p className="rounded-xl border border-dashed border-zinc-800 px-5 py-10 text-center text-sm text-zinc-500">
-            No repositories match “{query}”.
+            {query.trim()
+              ? `No repositories match “${query.trim()}”.`
+              : "No connected repositories yet. Connect a repository to start reviewing pull requests."}
           </p>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {repositories.map((repository) => (
+            {visibleRepositories.map((repository) => (
               <RepositoryCard key={repository.id} repository={repository} />
             ))}
           </div>

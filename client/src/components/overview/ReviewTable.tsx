@@ -1,10 +1,26 @@
-import type { PullRequestReview } from "../../types/dashboard.ts";
+import type { OverviewRecentReview } from "../../auth/github.ts";
 import { StatusBadge } from "../ui/StatusBadge.tsx";
 
 type ReviewTableProps = {
-  reviews: PullRequestReview[];
+  reviews: OverviewRecentReview[];
   query: string;
 };
+
+function formatDate(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
+function formatRisk(risk: string | null): string {
+  if (!risk) return "—";
+  const lower = risk.toLowerCase();
+  return lower.charAt(0).toUpperCase() + lower.slice(1);
+}
 
 export function ReviewTable({ reviews, query }: ReviewTableProps) {
   return (
@@ -15,7 +31,7 @@ export function ReviewTable({ reviews, query }: ReviewTableProps) {
             Recent pull request reviews
           </h2>
           <p className="mt-1 text-sm text-zinc-500">
-            Latest scored reviews in this workspace.
+            Latest reviews across your connected repositories.
           </p>
         </div>
         <p className="text-sm text-zinc-500">{reviews.length} shown</p>
@@ -38,6 +54,9 @@ export function ReviewTable({ reviews, query }: ReviewTableProps) {
                 Review status
               </th>
               <th scope="col" className="px-5 py-3 font-medium">
+                Score / Risk
+              </th>
+              <th scope="col" className="px-5 py-3 font-medium">
                 Issues found
               </th>
               <th scope="col" className="px-5 py-3 font-medium">
@@ -49,44 +68,65 @@ export function ReviewTable({ reviews, query }: ReviewTableProps) {
             {reviews.length === 0 ? (
               <tr>
                 <td
-                  colSpan={6}
+                  colSpan={7}
                   className="px-5 py-12 text-center text-zinc-500"
                 >
-                  No reviews match “{query}”.
+                  {query
+                    ? `No reviews match “${query}”.`
+                    : "No reviews yet. Run a review on a pull request to see results here."}
                 </td>
               </tr>
             ) : (
-              reviews.map((review) => (
-                <tr
-                  key={review.id}
-                  className="transition-colors hover:bg-zinc-800/40"
-                >
-                  <td className="px-5 py-4">
-                    <p className="font-medium text-zinc-100">{review.title}</p>
-                    <p className="mt-0.5 text-zinc-500">#{review.number}</p>
-                  </td>
-                  <td className="px-5 py-4 font-mono text-xs text-zinc-300">
-                    {review.repository}
-                  </td>
-                  <td className="px-5 py-4">
-                    <div className="flex items-center gap-2.5">
-                      <span className="grid size-7 place-items-center rounded-full bg-zinc-800 text-[11px] font-medium text-zinc-200">
-                        {review.initials}
+              reviews.map((review) => {
+                const initials =
+                  review.authorLogin.slice(0, 2).toUpperCase() || "GH";
+
+                return (
+                  <tr
+                    key={review.id}
+                    className="transition-colors hover:bg-zinc-800/40"
+                  >
+                    <td className="px-5 py-4">
+                      <p className="font-medium text-zinc-100">
+                        {review.pullRequestTitle}
+                      </p>
+                      <p className="mt-0.5 text-zinc-500">
+                        #{review.pullRequestNumber}
+                      </p>
+                    </td>
+                    <td className="px-5 py-4 font-mono text-xs text-zinc-300">
+                      {review.repositoryName}
+                    </td>
+                    <td className="px-5 py-4">
+                      <div className="flex items-center gap-2.5">
+                        <span className="grid size-7 place-items-center rounded-full bg-zinc-800 text-[11px] font-medium text-zinc-200">
+                          {initials}
+                        </span>
+                        <span className="text-zinc-200">
+                          {review.authorLogin}
+                        </span>
+                      </div>
+                    </td>
+                    <td className="px-5 py-4">
+                      <StatusBadge status={review.status} />
+                    </td>
+                    <td className="px-5 py-4 whitespace-nowrap text-zinc-300">
+                      {review.qualityScore !== null
+                        ? `${review.qualityScore}/100`
+                        : "—"}
+                      <span className="ml-2 text-xs text-zinc-500">
+                        {formatRisk(review.riskLevel)}
                       </span>
-                      <span className="text-zinc-200">{review.author}</span>
-                    </div>
-                  </td>
-                  <td className="px-5 py-4">
-                    <StatusBadge status={review.status} />
-                  </td>
-                  <td className="px-5 py-4 text-zinc-200">
-                    {review.issuesFound === 0 ? "None" : review.issuesFound}
-                  </td>
-                  <td className="px-5 py-4 whitespace-nowrap text-zinc-400">
-                    {review.date}
-                  </td>
-                </tr>
-              ))
+                    </td>
+                    <td className="px-5 py-4 text-zinc-200">
+                      {review.issuesFound === 0 ? "None" : review.issuesFound}
+                    </td>
+                    <td className="px-5 py-4 whitespace-nowrap text-zinc-400">
+                      {formatDate(review.reviewedAt)}
+                    </td>
+                  </tr>
+                );
+              })
             )}
           </tbody>
         </table>
