@@ -1,0 +1,22 @@
+{
+  "name": "codereview-ai",
+  "version": "1.0.0",
+  "description": "An AI-powered GitHub Pull Request Code Review Platform",
+  "main": "index.js",
+  "scripts": {
+    "dev:server": "npm run dev --prefix server",
+    "dev:client": "npm run dev --prefix client"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Mayank-Bajoria/CodeReview-AI.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/Mayank-Bajoria/CodeReview-AI/issues"
+  },
+  "homepage": "https://github.com/Mayank-Bajoria/CodeReview-AI#readme"
+}
