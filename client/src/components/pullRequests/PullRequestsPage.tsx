@@ -130,9 +130,11 @@ export function PullRequestsPage({ signedIn, query, initialSelectedPrId }: PullR
           Closed
         </FilterButton>
         <select
+          id="pr-repo-filter"
+          name="pr-repo-filter"
           value={repositoryGithubId}
           onChange={(event) => setRepositoryGithubId(event.target.value)}
-          className="rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-sm text-zinc-200"
+          className="rounded-lg border border-white/[0.08] bg-[#11141B] px-3 py-1.5 text-sm text-zinc-200 outline-none focus:border-emerald-500/40"
           aria-label="Filter by repository"
         >
           <option value="">All repositories</option>
@@ -144,41 +146,56 @@ export function PullRequestsPage({ signedIn, query, initialSelectedPrId }: PullR
         </select>
       </div>
       {status === "loading" || status === "idle" ? (
-        <p className="rounded-xl border border-zinc-800 bg-zinc-900/40 px-6 py-16 text-center text-sm text-zinc-400">
-          Loading pull requests…
-        </p>
+        <div className="space-y-2.5">
+          {[0, 1, 2].map((i) => (
+            <div
+              key={i}
+              className="h-20 animate-pulse rounded-xl border border-white/[0.06] bg-[#11141B]"
+            />
+          ))}
+        </div>
       ) : status === "error" ? (
-        <p className="rounded-xl border border-rose-400/30 bg-rose-400/10 px-6 py-16 text-center text-sm text-rose-100">
+        <p className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-6 py-12 text-center text-sm text-rose-100">
           {message}
         </p>
       ) : pullRequests.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-zinc-800 px-5 py-10 text-center text-sm text-zinc-500">
+        <p className="rounded-xl border border-dashed border-white/[0.1] bg-[#11141B]/40 px-5 py-10 text-center text-sm text-zinc-500">
           No pull requests match these filters.
         </p>
       ) : (
-        <div className="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/70">
-          <ul className="divide-y divide-zinc-800">
+        <div className="overflow-hidden rounded-xl border border-white/[0.07] bg-[#11141B] shadow-sm shadow-black/30">
+          <ul className="divide-y divide-white/[0.05]">
             {pullRequests.map((pullRequest) => (
               <li key={pullRequest.id}>
                 <button
                   type="button"
                   onClick={() => setSelectedId(pullRequest.id)}
-                  className="flex w-full flex-col gap-3 px-5 py-4 text-left transition hover:bg-zinc-800/40"
+                  className="flex w-full flex-col gap-2.5 px-5 py-4 text-left transition-colors duration-150 hover:bg-white/[0.03]"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <p className="font-medium text-zinc-100">
                         {pullRequest.title}
                       </p>
-                      <p className="mt-1 text-sm text-zinc-500">
+                      <p className="mt-1 font-mono text-xs text-zinc-500">
                         #{pullRequest.number} · {pullRequest.repositoryName}
                       </p>
                     </div>
                     <StatePill state={pullRequest.state} />
                   </div>
-                  <p className="text-sm text-zinc-400">
-                    {pullRequest.authorLogin} · {pullRequest.headBranch} →{" "}
-                    {pullRequest.baseBranch} · {formatDate(pullRequest.createdAt)}
+                  <p className="text-xs text-zinc-400">
+                    <span className="font-medium text-zinc-300">
+                      {pullRequest.authorLogin}
+                    </span>{" "}
+                    ·{" "}
+                    <span className="font-mono text-zinc-300">
+                      {pullRequest.headBranch}
+                    </span>{" "}
+                    →{" "}
+                    <span className="font-mono text-zinc-400">
+                      {pullRequest.baseBranch}
+                    </span>{" "}
+                    · {formatDate(pullRequest.createdAt)}
                   </p>
                 </button>
               </li>
@@ -248,13 +265,13 @@ function PullRequestDetailView({
   }, [id]);
 
   return (
-    <section className="rounded-xl border border-zinc-800 bg-zinc-900/70 p-5">
+    <section className="rounded-xl border border-white/[0.07] bg-[#11141B] p-6 shadow-sm shadow-black/30">
       <button
         type="button"
         onClick={onBack}
-        className="text-sm text-zinc-400 hover:text-zinc-100"
+        className="text-xs font-medium text-zinc-400 transition-colors hover:text-zinc-100"
       >
-        Back to pull requests
+        ← Back to pull requests
       </button>
       {status === "loading" ? (
         <p className="py-16 text-center text-sm text-zinc-400">
@@ -344,8 +361,8 @@ function StatePill({ state }: { state: string }) {
     <span
       className={
         state === "open"
-          ? "shrink-0 rounded-full bg-cyan-400/10 px-2 py-1 text-xs font-medium text-cyan-200"
-          : "shrink-0 rounded-full bg-zinc-800 px-2 py-1 text-xs text-zinc-300"
+          ? "shrink-0 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-300 ring-1 ring-emerald-500/25"
+          : "shrink-0 rounded-full bg-white/[0.05] px-2.5 py-0.5 text-xs font-medium text-zinc-300 ring-1 ring-white/[0.08]"
       }
     >
       {state}

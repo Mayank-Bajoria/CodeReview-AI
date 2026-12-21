@@ -148,8 +148,23 @@ export function RepositoriesPage({ signedIn, query }: RepositoriesPageProps) {
 
   if (status === "loading" || status === "idle") {
     return (
-      <section className="rounded-xl border border-zinc-800 bg-zinc-900/40 px-6 py-16 text-center text-sm text-zinc-400">
-        Loading GitHub repositories…
+      <section className="space-y-4">
+        <div>
+          <h2 className="text-lg font-semibold tracking-tight text-zinc-50">
+            GitHub repositories
+          </h2>
+          <p className="mt-1 text-sm text-zinc-500">
+            Loading repositories…
+          </p>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {[0, 1, 2].map((i) => (
+            <div
+              key={i}
+              className="h-52 animate-pulse rounded-xl border border-white/[0.06] bg-[#11141B]"
+            />
+          ))}
+        </div>
       </section>
     );
   }
@@ -179,8 +194,8 @@ export function RepositoriesPage({ signedIn, query }: RepositoriesPageProps) {
 
   return (
     <section>
-      <div className="mb-4">
-        <h2 className="text-lg font-medium tracking-tight text-zinc-50">
+      <div className="mb-5">
+        <h2 className="text-lg font-semibold tracking-tight text-zinc-50">
           GitHub repositories
         </h2>
         <p className="mt-1 text-sm text-zinc-500">
@@ -188,7 +203,7 @@ export function RepositoriesPage({ signedIn, query }: RepositoriesPageProps) {
         </p>
       </div>
       {visible.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-zinc-800 px-5 py-10 text-center text-sm text-zinc-500">
+        <p className="rounded-xl border border-dashed border-white/[0.1] bg-[#11141B]/40 px-5 py-10 text-center text-sm text-zinc-500">
           {repositories.length === 0
             ? "No GitHub repositories are available to this account."
             : `No repositories match “${query.trim()}”.`}
@@ -198,49 +213,54 @@ export function RepositoriesPage({ signedIn, query }: RepositoriesPageProps) {
           {visible.map((repository) => (
             <article
               key={repository.id}
-              className="flex flex-col rounded-xl border border-zinc-800 bg-zinc-900/70 p-5 shadow-sm shadow-black/20 transition hover:border-zinc-700"
+              className="flex flex-col rounded-xl border border-white/[0.07] bg-[#11141B] p-5 shadow-sm shadow-black/30 transition-all duration-150 hover:border-white/[0.14] hover:bg-[#141821]"
             >
               <div className="flex items-start justify-between gap-3">
-                <h3 className="font-mono text-sm leading-5 text-zinc-100">
+                <h3 className="truncate font-mono text-sm leading-5 font-medium text-zinc-100">
                   <a
                     href={repository.htmlUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="hover:text-cyan-200"
+                    className="transition-colors hover:text-emerald-300"
                   >
                     {repository.fullName}
                   </a>
                 </h3>
-                <span className="shrink-0 rounded-full bg-zinc-800 px-2 py-1 text-xs text-zinc-300">
+                <span className="shrink-0 rounded-full border border-white/[0.08] bg-white/[0.04] px-2.5 py-0.5 text-xs font-medium text-zinc-300">
                   {repository.private ? "Private" : "Public"}
                 </span>
               </div>
               <p className="mt-3 line-clamp-2 min-h-10 text-sm text-zinc-400">
                 {repository.description ?? "No description"}
               </p>
-              <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
+              <dl className="mt-4 grid grid-cols-2 gap-3 rounded-lg border border-white/[0.05] bg-black/20 p-3 text-xs">
                 <div>
                   <dt className="text-zinc-500">Language</dt>
-                  <dd className="text-zinc-200">{repository.language ?? "—"}</dd>
+                  <dd className="mt-0.5 font-medium text-zinc-200">
+                    {repository.language ?? "—"}
+                  </dd>
                 </div>
                 <div>
                   <dt className="text-zinc-500">Default branch</dt>
-                  <dd className="text-zinc-200">
+                  <dd className="mt-0.5 font-mono text-zinc-200">
                     {repository.defaultBranch ?? "—"}
                   </dd>
                 </div>
               </dl>
-              <p className="mt-4 text-xs text-zinc-500">
+              <p className="mt-3.5 text-xs text-zinc-500">
                 Updated {formatUpdated(repository.updatedAt)}
               </p>
-              <div className="mt-4 flex items-center justify-between gap-3">
+              <div className="mt-4 flex items-center justify-between gap-3 border-t border-white/[0.05] pt-3.5">
                 <span
                   className={
                     repository.connected
-                      ? "text-xs font-medium text-cyan-300"
+                      ? "inline-flex items-center gap-1.5 text-xs font-medium text-emerald-300"
                       : "text-xs text-zinc-500"
                   }
                 >
+                  {repository.connected ? (
+                    <span className="size-1.5 rounded-full bg-emerald-400" />
+                  ) : null}
                   {repository.connected ? "Connected" : "Not connected"}
                 </span>
                 {repository.connected ? (

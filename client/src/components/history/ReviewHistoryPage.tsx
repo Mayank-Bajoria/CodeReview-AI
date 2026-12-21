@@ -87,11 +87,16 @@ export function ReviewHistoryPage({
   // ── Loading ─────────────────────────────────────────────────────────────────
   if (status === "loading" || status === "idle") {
     return (
-      <section>
+      <section className="space-y-4">
         <PageHeader total={null} />
-        <p className="mt-6 rounded-xl border border-zinc-800 bg-zinc-900/40 px-6 py-16 text-center text-sm text-zinc-400">
-          Loading review history…
-        </p>
+        <div className="space-y-2.5">
+          {[0, 1, 2].map((i) => (
+            <div
+              key={i}
+              className="h-20 animate-pulse rounded-xl border border-white/[0.06] bg-[#11141B]"
+            />
+          ))}
+        </div>
       </section>
     );
   }
@@ -128,7 +133,7 @@ export function ReviewHistoryPage({
     <section>
       <PageHeader total={result.total} />
 
-      <ul className="mt-6 divide-y divide-zinc-800 overflow-hidden rounded-xl border border-zinc-800">
+      <ul className="mt-6 divide-y divide-white/[0.05] overflow-hidden rounded-xl border border-white/[0.07] bg-[#11141B] shadow-sm shadow-black/30">
         {result.reviews.map((entry) => (
           <ReviewHistoryRow
             key={entry.id}
@@ -192,7 +197,7 @@ type ReviewHistoryRowProps = {
 
 function ReviewHistoryRow({ entry, onNavigateToPr }: ReviewHistoryRowProps) {
   return (
-    <li className="flex flex-col gap-3 bg-zinc-900/40 px-5 py-4 sm:flex-row sm:items-center sm:justify-between hover:bg-zinc-900/70 transition-colors">
+    <li className="flex flex-col gap-3 px-5 py-4 transition-colors duration-150 hover:bg-white/[0.03] sm:flex-row sm:items-center sm:justify-between">
       {/* Left: repo + PR info */}
       <div className="min-w-0 flex-1">
         {/* Repository name */}

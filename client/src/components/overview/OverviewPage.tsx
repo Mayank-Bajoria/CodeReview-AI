@@ -28,8 +28,8 @@ type OverviewPageProps = {
 };
 
 function matchesQuery(values: (string | null)[], query: string) {
-  return values.some((value) =>
-    value !== null && value.toLowerCase().includes(query),
+  return values.some(
+    (value) => value !== null && value.toLowerCase().includes(query),
   );
 }
 
@@ -107,8 +107,8 @@ export function OverviewPage({ signedIn, query }: OverviewPageProps) {
 
   if (!signedIn) {
     return (
-      <section className="rounded-xl border border-dashed border-zinc-800 bg-zinc-900/40 px-6 py-16 text-center">
-        <h2 className="text-xl font-medium tracking-tight text-zinc-50">
+      <section className="rounded-xl border border-dashed border-white/[0.1] bg-[#11141B]/60 px-6 py-16 text-center">
+        <h2 className="text-xl font-semibold tracking-tight text-zinc-50">
           Workspace overview
         </h2>
         <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-zinc-400">
@@ -117,7 +117,7 @@ export function OverviewPage({ signedIn, query }: OverviewPageProps) {
         </p>
         <a
           href={githubSignInUrl}
-          className="mt-6 inline-flex rounded-lg bg-zinc-100 px-4 py-2 text-sm font-medium text-zinc-950 hover:bg-white"
+          className="mt-6 inline-flex rounded-lg bg-zinc-100 px-4 py-2 text-sm font-medium text-zinc-950 transition hover:bg-white"
         >
           Sign in with GitHub
         </a>
@@ -129,11 +129,22 @@ export function OverviewPage({ signedIn, query }: OverviewPageProps) {
     return (
       <div className="space-y-6">
         <div>
-          <h2 className="text-lg font-medium tracking-tight text-zinc-50">
+          <h2 className="text-lg font-semibold tracking-tight text-zinc-50">
             Workspace overview
           </h2>
-          <p className="mt-1 text-sm text-zinc-500">Loading workspace metrics…</p>
+          <p className="mt-1 text-sm text-zinc-500">
+            Loading workspace metrics…
+          </p>
         </div>
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {[0, 1, 2, 3].map((i) => (
+            <div
+              key={i}
+              className="h-32 animate-pulse rounded-xl border border-white/[0.06] bg-[#11141B]"
+            />
+          ))}
+        </div>
+        <div className="h-64 animate-pulse rounded-xl border border-white/[0.06] bg-[#11141B]" />
       </div>
     );
   }
@@ -141,12 +152,10 @@ export function OverviewPage({ signedIn, query }: OverviewPageProps) {
   if (status === "error" || !overview) {
     return (
       <div className="space-y-4">
-        <div>
-          <h2 className="text-lg font-medium tracking-tight text-zinc-50">
-            Workspace overview
-          </h2>
-        </div>
-        <p className="rounded-lg border border-rose-400/30 bg-rose-400/10 px-4 py-3 text-sm text-rose-100">
+        <h2 className="text-lg font-semibold tracking-tight text-zinc-50">
+          Workspace overview
+        </h2>
+        <p className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-100">
           {errorMessage || "Could not load overview"}
         </p>
       </div>
@@ -195,14 +204,15 @@ export function OverviewPage({ signedIn, query }: OverviewPageProps) {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-lg font-medium tracking-tight text-zinc-50">
+          <h2 className="text-lg font-semibold tracking-tight text-zinc-50">
             Workspace overview
           </h2>
           <p className="mt-1 text-sm text-zinc-500">
             Review activity across your connected repositories.
           </p>
         </div>
-        <span className="rounded-full border border-zinc-800 bg-zinc-900 px-3 py-1 text-xs text-zinc-400">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.07] bg-[#11141B] px-3 py-1 text-xs font-medium text-zinc-300 tabular-nums">
+          <span className="size-1.5 rounded-full bg-emerald-400" />
           {stats.connectedRepositories}{" "}
           {stats.connectedRepositories === 1 ? "repository" : "repositories"}
         </span>
@@ -223,16 +233,16 @@ export function OverviewPage({ signedIn, query }: OverviewPageProps) {
       <section>
         <div className="mb-4 flex items-end justify-between gap-4">
           <div>
-            <h2 className="text-base font-medium text-zinc-50">
+            <h2 className="text-base font-semibold tracking-tight text-zinc-50">
               Connected repositories
             </h2>
-            <p className="mt-1 text-sm text-zinc-500">
+            <p className="mt-0.5 text-sm text-zinc-500">
               Repositories currently tracked by CodeReview AI.
             </p>
           </div>
         </div>
         {visibleRepositories.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-zinc-800 px-5 py-10 text-center text-sm text-zinc-500">
+          <p className="rounded-xl border border-dashed border-white/[0.1] bg-[#11141B]/40 px-5 py-10 text-center text-sm text-zinc-500">
             {query.trim()
               ? `No repositories match “${query.trim()}”.`
               : "No connected repositories yet. Connect a repository to start reviewing pull requests."}

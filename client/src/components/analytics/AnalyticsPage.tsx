@@ -125,7 +125,7 @@ export function AnalyticsPage({ signedIn }: AnalyticsPageProps) {
         </p>
       </div>
       <div
-        className="inline-flex rounded-lg border border-zinc-800 bg-zinc-900 p-1"
+        className="inline-flex rounded-lg border border-white/[0.08] bg-[#11141B] p-1"
         role="group"
         aria-label="Date range"
       >
@@ -136,8 +136,8 @@ export function AnalyticsPage({ signedIn }: AnalyticsPageProps) {
             onClick={() => setRange(option.value)}
             className={
               range === option.value
-                ? "rounded-md bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-50"
-                : "rounded-md px-3 py-1.5 text-xs font-medium text-zinc-400 hover:text-zinc-200"
+                ? "rounded-md bg-white/[0.1] px-3 py-1.5 text-xs font-medium text-zinc-50 shadow-sm"
+                : "rounded-md px-3 py-1.5 text-xs font-medium text-zinc-400 transition-colors hover:text-zinc-200"
             }
           >
             {option.label}
@@ -151,7 +151,15 @@ export function AnalyticsPage({ signedIn }: AnalyticsPageProps) {
     return (
       <div className="space-y-6">
         {header}
-        <p className="text-sm text-zinc-400">Loading analytics…</p>
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {[0, 1, 2, 3].map((i) => (
+            <div
+              key={i}
+              className="h-32 animate-pulse rounded-xl border border-white/[0.06] bg-[#11141B]"
+            />
+          ))}
+        </div>
+        <div className="h-56 animate-pulse rounded-xl border border-white/[0.06] bg-[#11141B]" />
       </div>
     );
   }
@@ -241,23 +249,33 @@ export function AnalyticsPage({ signedIn }: AnalyticsPageProps) {
         </p>
       ) : (
         <>
-          <section className="rounded-xl border border-zinc-800 bg-zinc-900/70 p-5 shadow-sm shadow-black/20">
-            <div className="flex flex-wrap items-end justify-between gap-2">
+          <section className="rounded-xl border border-white/[0.07] bg-[#11141B] p-5 shadow-sm shadow-black/30">
+            <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
-                <h3 className="text-base font-medium text-zinc-50">
+                <h3 className="text-base font-semibold tracking-tight text-zinc-50">
                   Review &amp; quality trends
                 </h3>
-                <p className="mt-1 text-sm text-zinc-500">
+                <p className="mt-0.5 text-sm text-zinc-500">
                   Daily review volume and average quality score over time.
                 </p>
               </div>
-              <p className="text-xs text-zinc-500">
-                {trends.length} active {trends.length === 1 ? "day" : "days"}
-              </p>
+              <div className="flex flex-wrap items-center gap-4 text-xs text-zinc-400">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="size-2 rounded-full bg-emerald-400" />
+                  Reviews
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="size-2 rounded-full bg-sky-400" />
+                  Quality score
+                </span>
+                <span className="rounded-full border border-white/[0.07] bg-white/[0.03] px-2.5 py-0.5 font-medium text-zinc-300 tabular-nums">
+                  {trends.length} active {trends.length === 1 ? "day" : "days"}
+                </span>
+              </div>
             </div>
 
             {trends.length === 0 ? (
-              <p className="mt-6 rounded-lg border border-dashed border-zinc-800 px-4 py-8 text-center text-sm text-zinc-500">
+              <p className="mt-6 rounded-lg border border-dashed border-white/[0.1] px-4 py-8 text-center text-sm text-zinc-500">
                 No reviews recorded in this date range.
               </p>
             ) : (
@@ -270,23 +288,24 @@ export function AnalyticsPage({ signedIn }: AnalyticsPageProps) {
                   return (
                     <div
                       key={point.date}
-                      className="grid grid-cols-[5.5rem_1fr_auto] items-center gap-3 text-sm"
+                      className="group relative grid grid-cols-[5rem_1fr_auto] items-center gap-3 rounded-lg px-2 py-1.5 text-sm transition-colors hover:bg-white/[0.03]"
+                      title={`${point.date}: ${point.totalReviews} reviews (${point.completedReviews} completed, ${point.failedReviews} failed), ${point.totalIssues} issues, avg score ${point.averageQualityScore ?? "—"}`}
                     >
                       <span className="font-mono text-xs text-zinc-400">
                         {formatShortDate(point.date)}
                       </span>
-                      <div className="h-2.5 overflow-hidden rounded-full bg-zinc-800">
+                      <div className="h-2.5 overflow-hidden rounded-full bg-white/[0.06]">
                         <div
-                          className="h-full rounded-full bg-cyan-400/80"
+                          className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-sky-400 transition-all duration-300"
                           style={{ width: `${volumeWidth}%` }}
                         />
                       </div>
-                      <span className="text-right text-xs whitespace-nowrap text-zinc-300">
+                      <span className="text-right text-xs whitespace-nowrap text-zinc-300 tabular-nums">
                         {point.totalReviews}{" "}
                         {point.totalReviews === 1 ? "review" : "reviews"} ·{" "}
                         {point.totalIssues}{" "}
                         {point.totalIssues === 1 ? "issue" : "issues"} ·{" "}
-                        <span className="text-emerald-300">
+                        <span className="font-medium text-emerald-300">
                           {point.averageQualityScore !== null
                             ? `${point.averageQualityScore}/100`
                             : "—"}
@@ -300,14 +319,14 @@ export function AnalyticsPage({ signedIn }: AnalyticsPageProps) {
           </section>
 
           <div className="grid gap-6 lg:grid-cols-2">
-            <section className="rounded-xl border border-zinc-800 bg-zinc-900/70 p-5 shadow-sm shadow-black/20">
-              <h3 className="text-base font-medium text-zinc-50">
+            <section className="rounded-xl border border-white/[0.07] bg-[#11141B] p-5 shadow-sm shadow-black/30">
+              <h3 className="text-base font-semibold tracking-tight text-zinc-50">
                 Issues by severity
               </h3>
-              <p className="mt-1 text-sm text-zinc-500">
+              <p className="mt-0.5 text-sm text-zinc-500">
                 Findings across completed reviews in the selected range.
               </p>
-              <div className="mt-5 space-y-3">
+              <div className="mt-5 space-y-3.5">
                 {issuesBySeverity.map((item) => {
                   const width =
                     item.count === 0
@@ -322,11 +341,13 @@ export function AnalyticsPage({ signedIn }: AnalyticsPageProps) {
                         <span className="font-medium text-zinc-200">
                           {formatLabel(item.severity)}
                         </span>
-                        <span className="text-zinc-400">{item.count}</span>
+                        <span className="font-medium text-zinc-400 tabular-nums">
+                          {item.count}
+                        </span>
                       </div>
-                      <div className="h-2 overflow-hidden rounded-full bg-zinc-800">
+                      <div className="h-2 overflow-hidden rounded-full bg-white/[0.06]">
                         <div
-                          className={`h-full rounded-full ${
+                          className={`h-full rounded-full transition-all duration-300 ${
                             SEVERITY_COLORS[item.severity] ?? "bg-zinc-400"
                           }`}
                           style={{ width: `${width}%` }}
@@ -338,14 +359,14 @@ export function AnalyticsPage({ signedIn }: AnalyticsPageProps) {
               </div>
             </section>
 
-            <section className="rounded-xl border border-zinc-800 bg-zinc-900/70 p-5 shadow-sm shadow-black/20">
-              <h3 className="text-base font-medium text-zinc-50">
+            <section className="rounded-xl border border-white/[0.07] bg-[#11141B] p-5 shadow-sm shadow-black/30">
+              <h3 className="text-base font-semibold tracking-tight text-zinc-50">
                 Issues by category
               </h3>
-              <p className="mt-1 text-sm text-zinc-500">
+              <p className="mt-0.5 text-sm text-zinc-500">
                 Distribution of findings by code quality category.
               </p>
-              <div className="mt-5 space-y-3">
+              <div className="mt-5 space-y-3.5">
                 {issuesByCategory.map((item) => {
                   const width =
                     item.count === 0
@@ -360,12 +381,14 @@ export function AnalyticsPage({ signedIn }: AnalyticsPageProps) {
                         <span className="font-medium text-zinc-200">
                           {formatLabel(item.category)}
                         </span>
-                        <span className="text-zinc-400">{item.count}</span>
+                        <span className="font-medium text-zinc-400 tabular-nums">
+                          {item.count}
+                        </span>
                       </div>
-                      <div className="h-2 overflow-hidden rounded-full bg-zinc-800">
+                      <div className="h-2 overflow-hidden rounded-full bg-white/[0.06]">
                         <div
-                          className={`h-full rounded-full ${
-                            CATEGORY_COLORS[item.category] ?? "bg-cyan-400"
+                          className={`h-full rounded-full transition-all duration-300 ${
+                            CATEGORY_COLORS[item.category] ?? "bg-emerald-400"
                           }`}
                           style={{ width: `${width}%` }}
                         />
@@ -377,40 +400,40 @@ export function AnalyticsPage({ signedIn }: AnalyticsPageProps) {
             </section>
           </div>
 
-          <section className="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/70 shadow-sm shadow-black/20">
-            <div className="border-b border-zinc-800 px-5 py-4">
-              <h3 className="text-base font-medium text-zinc-50">
+          <section className="overflow-hidden rounded-xl border border-white/[0.07] bg-[#11141B] shadow-sm shadow-black/30">
+            <div className="border-b border-white/[0.06] px-5 py-4">
+              <h3 className="text-base font-semibold tracking-tight text-zinc-50">
                 Repository statistics
               </h3>
-              <p className="mt-1 text-sm text-zinc-500">
+              <p className="mt-0.5 text-sm text-zinc-500">
                 Per-repository review totals and quality averages.
               </p>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[600px] text-left text-sm">
-                <thead className="bg-zinc-950/40 text-xs tracking-wide text-zinc-500 uppercase">
+                <thead className="bg-black/25 text-[11px] font-medium tracking-wider text-zinc-500 uppercase">
                   <tr>
-                    <th scope="col" className="px-5 py-3 font-medium">
+                    <th scope="col" className="px-5 py-3">
                       Repository
                     </th>
-                    <th scope="col" className="px-5 py-3 font-medium">
+                    <th scope="col" className="px-5 py-3">
                       Language
                     </th>
-                    <th scope="col" className="px-5 py-3 font-medium">
+                    <th scope="col" className="px-5 py-3">
                       Total reviews
                     </th>
-                    <th scope="col" className="px-5 py-3 font-medium">
+                    <th scope="col" className="px-5 py-3">
                       Completed
                     </th>
-                    <th scope="col" className="px-5 py-3 font-medium">
+                    <th scope="col" className="px-5 py-3">
                       Issues
                     </th>
-                    <th scope="col" className="px-5 py-3 font-medium">
+                    <th scope="col" className="px-5 py-3">
                       Avg score
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-zinc-800/90">
+                <tbody className="divide-y divide-white/[0.05]">
                   {repositoryStats.length === 0 ? (
                     <tr>
                       <td

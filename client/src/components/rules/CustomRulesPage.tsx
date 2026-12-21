@@ -269,7 +269,7 @@ export function CustomRulesPage({ signedIn }: CustomRulesPageProps) {
       {showForm ? (
         <form
           onSubmit={(e) => void handleSubmit(e)}
-          className="space-y-4 rounded-xl border border-zinc-800 bg-zinc-900/70 p-5"
+          className="space-y-4 rounded-xl border border-white/[0.08] bg-[#11141B] p-5 shadow-sm shadow-black/30"
         >
           <div className="flex items-center justify-between">
             <h3 className="text-base font-medium text-zinc-50">
@@ -288,11 +288,13 @@ export function CustomRulesPage({ signedIn }: CustomRulesPageProps) {
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <label className="block space-y-1.5">
+            <label htmlFor="rule-name" className="block space-y-1.5">
               <span className="text-xs font-medium text-zinc-400">
                 Rule name
               </span>
               <input
+                id="rule-name"
+                name="name"
                 required
                 value={form.name}
                 onChange={(e) =>
@@ -303,11 +305,13 @@ export function CustomRulesPage({ signedIn }: CustomRulesPageProps) {
               />
             </label>
 
-            <label className="block space-y-1.5">
+            <label htmlFor="rule-pattern" className="block space-y-1.5">
               <span className="text-xs font-medium text-zinc-400">
                 Match pattern (substring in added lines)
               </span>
               <input
+                id="rule-pattern"
+                name="pattern"
                 required
                 value={form.pattern}
                 onChange={(e) =>
@@ -318,11 +322,13 @@ export function CustomRulesPage({ signedIn }: CustomRulesPageProps) {
               />
             </label>
 
-            <label className="block space-y-1.5">
+            <label htmlFor="rule-file-pattern" className="block space-y-1.5">
               <span className="text-xs font-medium text-zinc-400">
                 File filter (optional, e.g. .ts or src/)
               </span>
               <input
+                id="rule-file-pattern"
+                name="filePattern"
                 value={form.filePattern}
                 onChange={(e) =>
                   setForm((cur) => ({ ...cur, filePattern: e.target.value }))
@@ -332,11 +338,13 @@ export function CustomRulesPage({ signedIn }: CustomRulesPageProps) {
               />
             </label>
 
-            <label className="block space-y-1.5">
+            <label htmlFor="rule-repository" className="block space-y-1.5">
               <span className="text-xs font-medium text-zinc-400">
                 Repository scope
               </span>
               <select
+                id="rule-repository"
+                name="repositoryId"
                 value={form.repositoryId}
                 onChange={(e) =>
                   setForm((cur) => ({ ...cur, repositoryId: e.target.value }))
@@ -352,11 +360,13 @@ export function CustomRulesPage({ signedIn }: CustomRulesPageProps) {
               </select>
             </label>
 
-            <label className="block space-y-1.5">
+            <label htmlFor="rule-category" className="block space-y-1.5">
               <span className="text-xs font-medium text-zinc-400">
                 Category
               </span>
               <select
+                id="rule-category"
+                name="category"
                 value={form.category}
                 onChange={(e) =>
                   setForm((cur) => ({
@@ -374,11 +384,13 @@ export function CustomRulesPage({ signedIn }: CustomRulesPageProps) {
               </select>
             </label>
 
-            <label className="block space-y-1.5">
+            <label htmlFor="rule-severity" className="block space-y-1.5">
               <span className="text-xs font-medium text-zinc-400">
                 Severity
               </span>
               <select
+                id="rule-severity"
+                name="severity"
                 value={form.severity}
                 onChange={(e) =>
                   setForm((cur) => ({
@@ -397,11 +409,13 @@ export function CustomRulesPage({ signedIn }: CustomRulesPageProps) {
             </label>
           </div>
 
-          <label className="block space-y-1.5">
+          <label htmlFor="rule-description" className="block space-y-1.5">
             <span className="text-xs font-medium text-zinc-400">
               Description
             </span>
             <textarea
+              id="rule-description"
+              name="description"
               required
               rows={2}
               value={form.description}
@@ -413,11 +427,13 @@ export function CustomRulesPage({ signedIn }: CustomRulesPageProps) {
             />
           </label>
 
-          <label className="block space-y-1.5">
+          <label htmlFor="rule-suggested-fix" className="block space-y-1.5">
             <span className="text-xs font-medium text-zinc-400">
               Suggested fix (optional)
             </span>
             <input
+              id="rule-suggested-fix"
+              name="suggestedFix"
               value={form.suggestedFix}
               onChange={(e) =>
                 setForm((cur) => ({ ...cur, suggestedFix: e.target.value }))
@@ -444,13 +460,20 @@ export function CustomRulesPage({ signedIn }: CustomRulesPageProps) {
       ) : null}
 
       {status === "loading" || status === "idle" ? (
-        <p className="text-sm text-zinc-400">Loading custom rules…</p>
+        <div className="space-y-3">
+          {[0, 1].map((i) => (
+            <div
+              key={i}
+              className="h-28 animate-pulse rounded-xl border border-white/[0.06] bg-[#11141B]"
+            />
+          ))}
+        </div>
       ) : status === "error" ? (
-        <p className="rounded-lg border border-rose-400/30 bg-rose-400/10 px-4 py-3 text-sm text-rose-100">
+        <p className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-100">
           {errorMessage || "Could not load custom rules"}
         </p>
       ) : rules.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-zinc-800 px-5 py-12 text-center text-sm text-zinc-500">
+        <p className="rounded-xl border border-dashed border-white/[0.1] bg-[#11141B]/40 px-5 py-12 text-center text-sm text-zinc-500">
           No custom rules yet. Create a rule to enforce team-specific checks
           during pull request reviews.
         </p>
@@ -459,7 +482,7 @@ export function CustomRulesPage({ signedIn }: CustomRulesPageProps) {
           {rules.map((rule) => (
             <li
               key={rule.id}
-              className="rounded-xl border border-zinc-800 bg-zinc-900/70 p-5 shadow-sm shadow-black/20"
+              className="rounded-xl border border-white/[0.07] bg-[#11141B] p-5 shadow-sm shadow-black/30 transition-all duration-150 hover:border-white/[0.14]"
             >
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="min-w-0 flex-1 space-y-2">

@@ -129,10 +129,17 @@ export function SettingsPage({ signedIn, onSignOut }: SettingsPageProps) {
   if (status === "loading" || status === "idle") {
     return (
       <div className="space-y-4">
-        <h2 className="text-lg font-medium tracking-tight text-zinc-50">
-          Settings
+        <h2 className="text-lg font-semibold tracking-tight text-zinc-50">
+          Workspace settings
         </h2>
-        <p className="text-sm text-zinc-400">Loading settings…</p>
+        <div className="space-y-4">
+          {[0, 1, 2].map((i) => (
+            <div
+              key={i}
+              className="h-32 animate-pulse rounded-xl border border-white/[0.06] bg-[#11141B]"
+            />
+          ))}
+        </div>
       </div>
     );
   }
@@ -166,7 +173,7 @@ export function SettingsPage({ signedIn, onSignOut }: SettingsPageProps) {
       </div>
 
       {/* 1. Account Settings */}
-      <section className="rounded-xl border border-zinc-800 bg-zinc-900/70 p-5 shadow-sm shadow-black/20">
+      <section className="rounded-xl border border-white/[0.07] bg-[#11141B] p-5 shadow-sm shadow-black/30">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             {account.avatarUrl ? (
@@ -205,7 +212,7 @@ export function SettingsPage({ signedIn, onSignOut }: SettingsPageProps) {
       </section>
 
       {/* 2. GitHub Connection */}
-      <section className="rounded-xl border border-zinc-800 bg-zinc-900/70 p-5 shadow-sm shadow-black/20">
+      <section className="rounded-xl border border-white/[0.07] bg-[#11141B] p-5 shadow-sm shadow-black/30">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="flex items-center gap-2.5">
@@ -258,7 +265,7 @@ export function SettingsPage({ signedIn, onSignOut }: SettingsPageProps) {
       </section>
 
       {/* 3. Review Preferences */}
-      <section className="rounded-xl border border-zinc-800 bg-zinc-900/70 p-5 shadow-sm shadow-black/20">
+      <section className="rounded-xl border border-white/[0.07] bg-[#11141B] p-5 shadow-sm shadow-black/30">
         <h3 className="text-base font-medium text-zinc-50">
           Review preferences
         </h3>
@@ -271,11 +278,13 @@ export function SettingsPage({ signedIn, onSignOut }: SettingsPageProps) {
           onSubmit={(e) => void handleSavePreferences(e)}
           className="mt-5 space-y-4"
         >
-          <label className="block max-w-sm space-y-1.5">
+          <label htmlFor="settings-min-severity" className="block max-w-sm space-y-1.5">
             <span className="text-xs font-medium text-zinc-400">
               Minimum finding severity
             </span>
             <select
+              id="settings-min-severity"
+              name="minSeverity"
               value={preferences.minSeverity}
               onChange={(e) =>
                 setPreferences((cur) => ({
@@ -293,8 +302,10 @@ export function SettingsPage({ signedIn, onSignOut }: SettingsPageProps) {
             </select>
           </label>
 
-          <label className="flex items-start gap-3">
+          <label htmlFor="settings-auto-review" className="flex items-start gap-3">
             <input
+              id="settings-auto-review"
+              name="autoReviewOnWebhook"
               type="checkbox"
               checked={preferences.autoReviewOnWebhook}
               onChange={(e) =>
@@ -316,8 +327,10 @@ export function SettingsPage({ signedIn, onSignOut }: SettingsPageProps) {
             </span>
           </label>
 
-          <label className="flex items-start gap-3">
+          <label htmlFor="settings-include-custom-rules" className="flex items-start gap-3">
             <input
+              id="settings-include-custom-rules"
+              name="includeCustomRules"
               type="checkbox"
               checked={preferences.includeCustomRules}
               onChange={(e) =>
@@ -363,10 +376,10 @@ export function SettingsPage({ signedIn, onSignOut }: SettingsPageProps) {
       </section>
 
       {/* 4. AI Provider (read-only) */}
-      <section className="rounded-xl border border-zinc-800 bg-zinc-900/70 p-5 shadow-sm shadow-black/20">
+      <section className="rounded-xl border border-white/[0.07] bg-[#11141B] p-5 shadow-sm shadow-black/30">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-base font-medium text-zinc-50">AI provider</h3>
-          <span className="rounded-full bg-cyan-400/10 px-2.5 py-0.5 text-xs font-medium text-cyan-200">
+          <span className="rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-300 ring-1 ring-emerald-500/25">
             {aiProvider.statusLabel}
           </span>
         </div>

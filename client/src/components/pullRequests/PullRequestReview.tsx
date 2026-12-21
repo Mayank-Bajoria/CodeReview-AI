@@ -254,25 +254,40 @@ function ReviewSummary({ review }: { review: PullRequestReview }) {
 }
 
 function FindingCard({ finding }: { finding: ReviewFinding }) {
+  const styles = severityStyle(finding.severity);
   return (
-    <li className={`rounded-xl border px-4 py-4 ${severityClass(finding.severity)}`}>
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-medium tracking-wide uppercase">
-          {finding.severity}
+    <li
+      className={`rounded-xl border border-l-4 px-4 py-4 transition-colors ${styles.card}`}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <span
+            className={`rounded-full px-2 py-0.5 text-[11px] font-semibold tracking-wide uppercase ring-1 ring-inset ${styles.badge}`}
+          >
+            {finding.severity}
+          </span>
+          <span className="rounded-full bg-white/[0.05] px-2 py-0.5 text-[11px] font-medium text-zinc-300">
+            {finding.category}
+          </span>
+        </div>
+        <span className="rounded-md bg-black/30 px-2 py-0.5 font-mono text-xs text-zinc-400">
+          {finding.filePath}:{finding.startLine}
+          {finding.endLine !== finding.startLine ? `–${finding.endLine}` : ""}
         </span>
-        <span className="text-xs text-zinc-400">{finding.category}</span>
       </div>
-      <h5 className="mt-2 text-sm font-medium text-zinc-50">{finding.title}</h5>
-      <p className="mt-2 text-sm leading-6 text-zinc-300">{finding.description}</p>
-      <p className="mt-3 font-mono text-xs text-zinc-400">
-        {finding.filePath}:{finding.startLine}
-        {finding.endLine !== finding.startLine ? `–${finding.endLine}` : ""}
+      <h5 className="mt-2.5 text-sm font-semibold text-zinc-50">
+        {finding.title}
+      </h5>
+      <p className="mt-1.5 text-sm leading-6 text-zinc-300">
+        {finding.description}
       </p>
       {finding.suggestedFix ? (
-        <p className="mt-3 text-sm leading-6 text-zinc-200">
-          <span className="text-zinc-500">Suggested fix. </span>
+        <div className="mt-3 rounded-lg border border-emerald-500/20 bg-emerald-500/[0.05] px-3 py-2 text-xs leading-5 text-emerald-100">
+          <span className="font-semibold text-emerald-300">
+            Suggested fix:{" "}
+          </span>
           {finding.suggestedFix}
-        </p>
+        </div>
       ) : null}
     </li>
   );
@@ -280,22 +295,39 @@ function FindingCard({ finding }: { finding: ReviewFinding }) {
 
 function DetailItem({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border border-zinc-800 bg-zinc-950/40 px-3 py-3">
+    <div className="rounded-lg border border-white/[0.06] bg-black/25 px-3.5 py-3">
       <dt className="text-xs text-zinc-500">{label}</dt>
-      <dd className="mt-1 text-sm text-zinc-100">{value}</dd>
+      <dd className="mt-1 text-sm font-medium text-zinc-100 tabular-nums">
+        {value}
+      </dd>
     </div>
   );
 }
 
-function severityClass(severity: string): string {
+function severityStyle(severity: string): { card: string; badge: string } {
   const normalized = severity.toLowerCase();
   if (normalized === "critical" || normalized === "high") {
-    return "border-rose-400/40 bg-rose-400/10 text-rose-100";
+    return {
+      card: "border-rose-500/25 border-l-rose-400 bg-rose-500/[0.06]",
+      badge: "bg-rose-500/15 text-rose-200 ring-rose-500/30",
+    };
   }
   if (normalized === "medium") {
-    return "border-amber-400/40 bg-amber-400/10 text-amber-100";
+    return {
+      card: "border-amber-500/25 border-l-amber-400 bg-amber-500/[0.06]",
+      badge: "bg-amber-500/15 text-amber-200 ring-amber-500/30",
+    };
   }
-  return "border-zinc-800 bg-zinc-950/40 text-zinc-300";
+  if (normalized === "low") {
+    return {
+      card: "border-sky-500/20 border-l-sky-400 bg-sky-500/[0.04]",
+      badge: "bg-sky-500/15 text-sky-200 ring-sky-500/30",
+    };
+  }
+  return {
+    card: "border-white/[0.08] border-l-zinc-500 bg-black/25",
+    badge: "bg-white/[0.06] text-zinc-300 ring-white/[0.1]",
+  };
 }
 
 function formatReviewStatus(status: string): string {

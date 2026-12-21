@@ -42,11 +42,11 @@ export function DashboardLayout({
   children,
 }: DashboardLayoutProps) {
   return (
-    <div className="flex h-screen overflow-hidden bg-zinc-950 text-zinc-100">
+    <div className="flex h-screen overflow-hidden bg-[#0B0D11] text-zinc-100">
       {sidebarOpen ? (
         <button
           type="button"
-          className="fixed inset-0 z-30 bg-black/60 lg:hidden"
+          className="fixed inset-0 z-30 bg-black/70 backdrop-blur-xs lg:hidden"
           aria-label="Close navigation"
           onClick={() => onSidebarOpenChange(false)}
         />
@@ -64,7 +64,7 @@ export function DashboardLayout({
           onSidebarOpenChange(false);
         }}
       />
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col bg-[radial-gradient(ellipse_at_top,_rgba(16,185,129,0.035),_transparent_55%)]">
         <TopNav
           title={pageTitle}
           user={user}
