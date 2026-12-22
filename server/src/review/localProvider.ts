@@ -479,8 +479,10 @@ async function findEslint(): Promise<string | null> {
   if (await commandExists("eslint")) return "eslint";
   let directory = path.dirname(fileURLToPath(import.meta.url));
   for (let depth = 0; depth < 6; depth += 1) {
-    const candidate = path.join(directory, "client", "node_modules", ".bin", "eslint");
-    if (existsSync(candidate)) return candidate;
+    const localCandidate = path.join(directory, "node_modules", ".bin", "eslint");
+    if (existsSync(localCandidate)) return localCandidate;
+    const clientCandidate = path.join(directory, "client", "node_modules", ".bin", "eslint");
+    if (existsSync(clientCandidate)) return clientCandidate;
     const parent = path.dirname(directory);
     if (parent === directory) break;
     directory = parent;
