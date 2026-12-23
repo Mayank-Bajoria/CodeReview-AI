@@ -1,0 +1,25 @@
+{
+  "action": "opened",
+  "repository": {
+    "id": 1,
+    "full_name": "example/sample"
+  },
+  "pull_request": {
+    "id": 1001,
+    "number": 7,
+    "title": "Sample pull request",
+    "body": "Signed local webhook fixture.",
+    "state": "open",
+    "html_url": "https://github.com/example/sample/pull/7",
+    "user": {
+      "login": "octocat"
+    },
+    "head": {
+      "ref": "feature",
+      "sha": "0123456789abcdef0123456789abcdef01234567"
+    },
+    "base": {
+      "ref": "main"
+    }
+  }
+}
