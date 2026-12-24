@@ -89,6 +89,7 @@ export async function publishReviewToGithub(options: {
   userId: string;
   pullRequestId: string;
   reviewId: string;
+  findingIds?: string[];
   loadAccessToken: (userId: string) => Promise<string>;
   loadReviewWithFindings: (
     userId: string,
@@ -176,7 +177,23 @@ export async function publishReviewToGithub(options: {
 
   // 7. Convert findings to GitHub inline comments, skipping any that cannot
   //    be anchored to a valid changed line.
-  const { comments, skipped } = buildComments(review.findings, validLines);
+  let selectedFindings = review.findings;
+  if (options.findingIds !== undefined) {
+    const byId = new Map(review.findings.map((finding) => [finding.id, finding]));
+    const filtered: FindingInput[] = [];
+    for (const id of options.findingIds) {
+      const found = byId.get(id);
+      if (!found) {
+        throw new PublishValidationError(
+          "One or more selected findings do not belong to this review",
+        );
+      }
+      filtered.push(found);
+    }
+    selectedFindings = filtered;
+  }
+
+  const { comments, skipped } = buildComments(selectedFindings, validLines);
 
   // 8. If there are no anchorable findings, do not create an empty GitHub review.
   if (comments.length === 0) {

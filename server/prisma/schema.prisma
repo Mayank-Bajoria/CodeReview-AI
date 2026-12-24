@@ -58,6 +58,8 @@ model User {
   sessions         Session[]
   customRules      CustomRule[]
   reviewPreference UserReviewPreference?
+  agentTokens      AgentToken[]
+  agentApprovals   AgentPublishApproval[]
 
   @@index([login])
 }
@@ -234,4 +236,51 @@ model UserReviewPreference {
   updatedAt           DateTime        @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model AgentToken {
+  id         String    @id @default(cuid())
+  userId     String
+  name       String
+  tokenHash  String    @unique
+  prefix     String
+  scopes     String[]
+  expiresAt  DateTime
+  lastUsedAt DateTime?
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rateLimits AgentRateLimit[]
+
+  @@index([userId, revokedAt])
+}
+
+model AgentRateLimit {
+  tokenId     String
+  windowStart DateTime
+  count       Int      @default(1)
+
+  token AgentToken @relation(fields: [tokenId], references: [id], onDelete: Cascade)
+
+  @@id([tokenId, windowStart])
+  @@index([windowStart])
+}
+
+model AgentPublishApproval {
+  id               String    @id @default(cuid())
+  userId           String
+  pullRequestId    String
+  reviewId         String
+  commitSha        String
+  findingIds       String[]
+  confirmationCode String
+  expiresAt        DateTime
+  consumedAt       DateTime?
+  createdAt        DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, reviewId])
+  @@index([expiresAt])
 }

@@ -868,6 +868,87 @@ export async function updateReviewPreferences(
   return (body as { preferences: ReviewPreferences }).preferences;
 }
 
+export type AgentTokenScope = "review" | "publish";
+
+export type AgentTokenSummary = {
+  id: string;
+  name: string;
+  prefix: string;
+  scopes: AgentTokenScope[];
+  expiresAt: string;
+  lastUsedAt: string | null;
+  revokedAt: string | null;
+  createdAt: string;
+};
+
+export type CreatedAgentToken = {
+  token: AgentTokenSummary;
+  rawToken: string;
+};
+
+export async function fetchAgentTokens(): Promise<AgentTokenSummary[]> {
+  const response = await fetch(`${API_URL}/api/settings/agent-tokens`, {
+    credentials: "include",
+  });
+  const body: unknown = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    throw new Error(readErrorMessage(body, "Could not load agent tokens"));
+  }
+
+  if (
+    typeof body !== "object" ||
+    body === null ||
+    !("tokens" in body) ||
+    !Array.isArray((body as Record<string, unknown>).tokens)
+  ) {
+    throw new Error("Could not load agent tokens");
+  }
+
+  return (body as { tokens: AgentTokenSummary[] }).tokens;
+}
+
+export async function createAgentToken(payload: {
+  name: string;
+  scopes: AgentTokenScope[];
+  expiresInDays: number;
+}): Promise<CreatedAgentToken> {
+  const response = await fetch(`${API_URL}/api/settings/agent-tokens`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const body: unknown = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    throw new Error(readErrorMessage(body, "Could not create agent token"));
+  }
+
+  if (
+    typeof body !== "object" ||
+    body === null ||
+    !("token" in body) ||
+    !("rawToken" in body)
+  ) {
+    throw new Error("Could not create agent token");
+  }
+
+  return body as CreatedAgentToken;
+}
+
+export async function revokeAgentToken(id: string): Promise<void> {
+  const response = await fetch(`${API_URL}/api/settings/agent-tokens/${id}`, {
+    method: "DELETE",
+    credentials: "include",
+  });
+  const body: unknown = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    throw new Error(readErrorMessage(body, "Could not revoke agent token"));
+  }
+}
+
 export async function signOut(): Promise<void> {
   const response = await fetch(`${API_URL}/api/auth/logout`, {
     method: "POST",

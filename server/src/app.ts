@@ -6,6 +6,7 @@ import { env } from "./config/env.js";
 import { SESSION_COOKIE_NAME, sessionCookieOptions } from "./config/session.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 import { notFound } from "./middleware/notFound.js";
+import { agentRouter } from "./routes/agent.js";
 import { analyticsRouter } from "./routes/analytics.js";
 import { authRouter } from "./routes/auth.js";
 import { healthRouter } from "./routes/health.js";
@@ -50,6 +51,7 @@ export function createApp() {
   app.use(rootRouter);
   app.use("/api", healthRouter);
   app.use("/api/auth", authRouter);
+  app.use("/api/agent", agentRouter);
   app.use("/api/analytics", analyticsRouter);
   app.use("/api/overview", overviewRouter);
   app.use("/api/repositories", repositoriesRouter);
